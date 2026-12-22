@@ -10,6 +10,9 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.model.ApprovalStatus
 import com.example.model.Banner
 import com.example.model.FeedSource
 import com.example.model.NotificationItem
@@ -32,15 +35,20 @@ data class OfferEntity(
     val bankName: String,
     val city: String,
     val area: String,
+    val eligibilityEn: String = "",
+    val eligibilityBn: String = "",
     val termsEn: String,
     val termsBn: String,
     val promoCode: String,
     val sourceName: String,
     val sourceUrl: String,
     val sourceStatus: String,
+    val approvalStatus: String = ApprovalStatus.APPROVED.key,
     val bannerKey: String,
     val imageUrl: String,
+    val startDateMillis: Long = 0L,
     val expiresAtMillis: Long,
+    val verifiedAtMillis: Long = 0L,
     val featured: Boolean,
     val trending: Boolean,
     val active: Boolean,
@@ -62,15 +70,20 @@ data class OfferEntity(
         bankName = bankName,
         city = city,
         area = area,
+        eligibilityEn = eligibilityEn,
+        eligibilityBn = eligibilityBn,
         termsEn = termsEn,
         termsBn = termsBn,
         promoCode = promoCode,
         sourceName = sourceName,
         sourceUrl = sourceUrl,
         sourceStatus = sourceStatus,
+        approvalStatus = approvalStatus,
         bannerKey = bannerKey,
         imageUrl = imageUrl,
+        startDateMillis = startDateMillis,
         expiresAtMillis = expiresAtMillis,
+        verifiedAtMillis = verifiedAtMillis,
         featured = featured,
         trending = trending,
         active = active,
@@ -94,15 +107,20 @@ data class OfferEntity(
             bankName = o.bankName,
             city = o.city,
             area = o.area,
+            eligibilityEn = o.eligibilityEn,
+            eligibilityBn = o.eligibilityBn,
             termsEn = o.termsEn,
             termsBn = o.termsBn,
             promoCode = o.promoCode,
             sourceName = o.sourceName,
             sourceUrl = o.sourceUrl,
             sourceStatus = o.sourceStatus,
+            approvalStatus = o.approvalStatus.ifBlank { ApprovalStatus.APPROVED.key },
             bannerKey = o.bannerKey,
             imageUrl = o.imageUrl,
+            startDateMillis = o.startDateMillis,
             expiresAtMillis = o.expiresAtMillis,
+            verifiedAtMillis = o.verifiedAtMillis,
             featured = o.featured,
             trending = o.trending,
             active = o.active,
@@ -279,6 +297,19 @@ interface OfferWorldDao {
     @Query("DELETE FROM offers WHERE sourceStatus = 'DEMO'")
     suspend fun purgeDemoOffers()
 
+    @Query("DELETE FROM offers WHERE expiresAtMillis > 0 AND expiresAtMillis < :nowMillis")
+    suspend fun deleteExpiredOffers(nowMillis: Long): Int
+
+    @Query("UPDATE offers SET approvalStatus = :approvalStatus, sourceStatus = :sourceStatus, verifiedAtMillis = :verifiedAt, active = :active, updatedAtMillis = :nowMillis WHERE id = :id")
+    suspend fun updateOfferApproval(
+        id: String,
+        approvalStatus: String,
+        sourceStatus: String,
+        verifiedAt: Long,
+        active: Boolean,
+        nowMillis: Long
+    )
+
     @Query("SELECT * FROM banners ORDER BY sortOrder ASC")
     fun observeBanners(): Flow<List<BannerEntity>>
 
@@ -349,7 +380,7 @@ interface OfferWorldDao {
         ReadNotificationEntity::class,
         FeedSourceEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class OfferWorldDatabase : RoomDatabase() {
@@ -359,13 +390,26 @@ abstract class OfferWorldDatabase : RoomDatabase() {
         @Volatile
         private var instance: OfferWorldDatabase? = null
 
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE offers ADD COLUMN eligibilityEn TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE offers ADD COLUMN eligibilityBn TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE offers ADD COLUMN approvalStatus TEXT NOT NULL DEFAULT 'APPROVED'")
+                db.execSQL("ALTER TABLE offers ADD COLUMN startDateMillis INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE offers ADD COLUMN verifiedAtMillis INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): OfferWorldDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     OfferWorldDatabase::class.java,
                     "offer_world_local.db"
-                ).build().also { instance = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { instance = it }
             }
         }
     }

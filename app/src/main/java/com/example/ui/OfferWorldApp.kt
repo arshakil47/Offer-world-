@@ -153,6 +153,8 @@ fun OfferWorldApp() {
     val locationDetecting by vm.locationDetecting.collectAsStateWithLifecycle()
     val scanningBdSites by vm.scanningBdSites.collectAsStateWithLifecycle()
     val bdSiteScanStatuses by vm.bdSiteScanStatuses.collectAsStateWithLifecycle()
+    val expiredCount by vm.expiredOfferCount.collectAsStateWithLifecycle()
+    val duplicateCount by vm.duplicateCount.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(vm) {
@@ -281,6 +283,7 @@ fun OfferWorldApp() {
                                     onSearchChange = vm::setSearchQuery,
                                     onCategorySelect = vm::selectCategoryFilter,
                                     onDealTypeSelect = vm::selectDealTypeFilter,
+                                    onBankSelect = vm::selectBankFilter,
                                     onSortSelect = vm::selectSort,
                                     onClearFilters = vm::clearFilters,
                                     onRefreshLive = { vm.refreshLiveOffers(userInitiated = true) },
@@ -331,6 +334,7 @@ fun OfferWorldApp() {
                                     onSearchChange = vm::setSearchQuery,
                                     onCategorySelect = vm::selectCategoryFilter,
                                     onDealTypeSelect = vm::selectDealTypeFilter,
+                                    onBankSelect = vm::selectBankFilter,
                                     onLocationModeSelect = vm::setLocationMode,
                                     onCitySelect = { city -> vm.setCity(city) },
                                     onSortSelect = vm::selectSort,
@@ -402,8 +406,13 @@ fun OfferWorldApp() {
                                     busyAction = busyAction,
                                     syncingLiveOffers = syncingLiveOffers,
                                     lastSyncError = lastSyncError,
+                                    expiredCount = expiredCount,
+                                    duplicateCount = duplicateCount,
                                     onBack = { navController.popBackStack() },
                                     onSyncAllLive = { vm.refreshLiveOffers(userInitiated = true) },
+                                    onCleanupExpired = vm::cleanupExpiredOffers,
+                                    onApproveOffer = vm::approveOffer,
+                                    onRejectOffer = vm::rejectOffer,
                                     onSaveOffer = { offer, existingId, bannerUri, done ->
                                         vm.saveAdminOffer(offer, existingId, bannerUri, context, done)
                                     },

@@ -6,11 +6,17 @@ enum class SourceSector(
     val labelBn: String
 ) {
     BANK("BANK", "Banks & Cards", "ব্যাংক ও কার্ড"),
-    AVIATION("AVIATION", "Aviation", "এভিয়েশন / এয়ারলাইনস"),
-    HOTEL("HOTEL", "Hotels", "হোটেল"),
-    RESORT_MOTEL("RESORT_MOTEL", "Resorts & Motels", "রিসোর্ট ও মোটেল"),
-    PARK("PARK", "Parks", "পার্ক ও ওয়াটার পার্ক"),
-    OTHER("OTHER", "Travel, Apps & Retail", "ট্রাভেল, অ্যাপ ও শপিং");
+    HOSPITAL("HOSPITAL", "Hospitals & Clinics", "হাসপাতাল ও ডায়াগনস্টিক"),
+    RESTAURANT("RESTAURANT", "Restaurants & Cafes", "রেস্টুরেন্ট ও ক্যাফে"),
+    SUPERMARKET("SUPERMARKET", "Malls & Supermarkets", "শপিং মল ও সুপারশপ"),
+    FASHION_ELECTRONICS("FASHION_ELECTRONICS", "Fashion & Electronics", "ফ্যাশন ও ইলেকট্রনিক্স"),
+    AVIATION("AVIATION", "Airlines & Aviation", "এয়ারলাইনস ও এভিয়েশন"),
+    HOTEL_RESORT("HOTEL_RESORT", "Hotels, Motels & Resorts", "হোটেল, মোটেল ও রিসোর্ট"),
+    PARK("PARK", "Theme & Water Parks", "থিম ও ওয়াটার পার্ক"),
+    CINEMA("CINEMA", "Cinemas & Events", "সিনেমা ও বিনোদন"),
+    TRAVEL("TRAVEL", "Travel & Tourism", "ট্রাভেল ও ট্যুরিজম"),
+    ECOMMERCE("ECOMMERCE", "E-commerce", "ই-কমার্স"),
+    TELECOM("TELECOM", "Telecom & Digital", "টেলিকম ও ডিজিটাল");
 
     companion object {
         fun fromKey(raw: String?): SourceSector? =
@@ -38,14 +44,27 @@ data class OfficialSite(
 }
 
 /**
- * Verified directory of real official Bangladeshi bank, aviation, hotel, resort, motel,
- * amusement park, travel, fintech, and retail offer websites.
+ * Verified directory of 65 real official Bangladeshi websites across all 12 industries.
  * Zero fake/demo offers: live offers are extracted directly when a site exposes public HTML/JSON-LD,
  * and every card always provides direct access to the official HTTPS website.
  */
 object OfficialBangladeshDirectory {
+    val popularBanksAndCards: List<String> = listOf(
+        "BRAC Bank",
+        "EBL",
+        "City Bank",
+        "Amex",
+        "SCB",
+        "DBBL",
+        "Prime Bank",
+        "MTB",
+        "UCB",
+        "Visa",
+        "Mastercard"
+    )
+
     val allSites: List<OfficialSite> = listOf(
-        // === BANKS & CARDS ===
+        // === 1. BANKS & CARDS (8) ===
         OfficialSite(
             id = "bd_bank_brac",
             name = "BRAC Bank PLC",
@@ -135,7 +154,257 @@ object OfficialBangladeshDirectory {
             noteBn = "ইউসিবি কার্ড অফার ও ইএমআই ক্যাম্পেইন"
         ),
 
-        // === AVIATION / AIRLINES ===
+        // === 2. HOSPITALS, CLINICS & DIAGNOSTICS (6) ===
+        OfficialSite(
+            id = "bd_hosp_square",
+            name = "Square Hospitals Ltd.",
+            sector = SourceSector.HOSPITAL,
+            city = "Dhaka",
+            offersUrl = "https://www.squarehospital.com",
+            defaultCategory = OfferCategory.HEALTHCARE,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Health check-up packages, bank card & diagnostic offers",
+            noteBn = "হেলথ চেক-আপ প্যাকেজ ও ডায়াগনস্টিক ছাড়"
+        ),
+        OfficialSite(
+            id = "bd_hosp_evercare",
+            name = "Evercare Hospital Dhaka",
+            sector = SourceSector.HOSPITAL,
+            city = "Dhaka",
+            offersUrl = "https://www.evercarebd.com",
+            defaultCategory = OfferCategory.HEALTHCARE,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Executive health screening & partner bank discounts",
+            noteBn = "এক্সিকিউটিভ হেলথ স্ক্রিনিং ও পার্টনার ব্যাংক ছাড়"
+        ),
+        OfficialSite(
+            id = "bd_hosp_united",
+            name = "United Hospital Limited",
+            sector = SourceSector.HOSPITAL,
+            city = "Dhaka",
+            offersUrl = "https://www.uhlbd.com",
+            defaultCategory = OfferCategory.HEALTHCARE,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Health packages, corporate & cardholder privileges",
+            noteBn = "হেলথ প্যাকেজ ও কার্ডহোল্ডার সুবিধা"
+        ),
+        OfficialSite(
+            id = "bd_hosp_labaid",
+            name = "LabAid Diagnostics & Hospital",
+            sector = SourceSector.HOSPITAL,
+            city = "Nationwide",
+            offersUrl = "https://labaid.com.bd",
+            defaultCategory = OfferCategory.HEALTHCARE,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Pathology, imaging & nationwide diagnostic discounts",
+            noteBn = "প্যাথলজি, ইমেজিং ও ডায়াগনস্টিক ডিসকাউন্ট"
+        ),
+        OfficialSite(
+            id = "bd_hosp_popular",
+            name = "Popular Diagnostic Centre",
+            sector = SourceSector.HOSPITAL,
+            city = "Nationwide",
+            offersUrl = "https://www.populardiagnostic.com",
+            defaultCategory = OfferCategory.HEALTHCARE,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Diagnostic packages, tests & seasonal discounts",
+            noteBn = "ডায়াগনস্টিক প্যাকেজ ও মৌসুমি ছাড়"
+        ),
+        OfficialSite(
+            id = "bd_hosp_ibnsina",
+            name = "Ibn Sina Trust",
+            sector = SourceSector.HOSPITAL,
+            city = "Nationwide",
+            offersUrl = "https://www.ibnsinatrust.com",
+            defaultCategory = OfferCategory.HEALTHCARE,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Diagnostic, lab test & health check-up packages",
+            noteBn = "ল্যাব টেস্ট ও হেলথ চেক-আপ প্যাকেজ"
+        ),
+
+        // === 3. RESTAURANTS, CAFES & FOOD CHAINS (4) ===
+        OfficialSite(
+            id = "bd_food_kfc",
+            name = "KFC Bangladesh",
+            sector = SourceSector.RESTAURANT,
+            city = "Nationwide",
+            offersUrl = "https://kfc.com.bd",
+            defaultCategory = OfferCategory.RESTAURANT,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Meal combos, app-only deals & seasonal buckets",
+            noteBn = "মিল কম্বো, অ্যাপ ডিল ও মৌসুমি অফার"
+        ),
+        OfficialSite(
+            id = "bd_food_pizzahut",
+            name = "Pizza Hut Bangladesh",
+            sector = SourceSector.RESTAURANT,
+            city = "Nationwide",
+            offersUrl = "https://www.pizzahutbd.com",
+            defaultCategory = OfferCategory.RESTAURANT,
+            defaultDealType = DealType.B1G1,
+            noteEn = "B1G1 pizza offers, meal boxes & combo deals",
+            noteBn = "বাই ১ গেট ১ পিৎজা ও কম্বো অফার"
+        ),
+        OfficialSite(
+            id = "bd_food_dominos",
+            name = "Domino's Pizza Bangladesh",
+            sector = SourceSector.RESTAURANT,
+            city = "Nationwide",
+            offersUrl = "https://www.dominos.com.bd",
+            defaultCategory = OfferCategory.RESTAURANT,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Everyday value combos, coupons & delivery deals",
+            noteBn = "এভরিডে ভ্যালু কম্বো ও ডেলিভারি কুপন"
+        ),
+        OfficialSite(
+            id = "bd_other_foodpanda",
+            name = "Foodpanda BD Vouchers",
+            sector = SourceSector.RESTAURANT,
+            city = "Nationwide",
+            offersUrl = "https://www.foodpanda.com.bd/contents/how-to-deal",
+            defaultCategory = OfferCategory.RESTAURANT,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Food & grocery voucher guide (app offers)",
+            noteBn = "ফুড ও গ্রোসারি ভাউচার গাইড"
+        ),
+
+        // === 4. SHOPPING MALLS, SUPERMARKETS & RETAIL (4) ===
+        OfficialSite(
+            id = "bd_mart_shwapno",
+            name = "Shwapno Super Shop",
+            sector = SourceSector.SUPERMARKET,
+            city = "Nationwide",
+            offersUrl = "https://www.shwapno.com",
+            defaultCategory = OfferCategory.GROCERY,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Weekly grocery offers, card cashback & bundle deals",
+            noteBn = "সাপ্তাহিক গ্রোসারি ছাড় ও কার্ড ক্যাশব্যাক"
+        ),
+        OfficialSite(
+            id = "bd_mart_unimart",
+            name = "Unimart Bangladesh",
+            sector = SourceSector.SUPERMARKET,
+            city = "Dhaka",
+            offersUrl = "https://unimart.online",
+            defaultCategory = OfferCategory.GROCERY,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Fresh grocery promos, combo packs & retail deals",
+            noteBn = "গ্রোসারি প্রোমো ও রিটেইল ডিলস"
+        ),
+        OfficialSite(
+            id = "bd_mart_meenabazar",
+            name = "Meena Bazar",
+            sector = SourceSector.SUPERMARKET,
+            city = "Nationwide",
+            offersUrl = "https://meenabazaronline.com",
+            defaultCategory = OfferCategory.GROCERY,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Supermarket discounts, BOGO & online savings",
+            noteBn = "সুপারশপ ডিসকাউন্ট ও অনলাইন সাশ্রয়"
+        ),
+        OfficialSite(
+            id = "bd_mart_aarong",
+            name = "Aarong",
+            sector = SourceSector.SUPERMARKET,
+            city = "Nationwide",
+            offersUrl = "https://www.aarong.com",
+            defaultCategory = OfferCategory.FASHION,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Seasonal lifestyle, fashion & My Aarong Rewards",
+            noteBn = "লাইফস্টাইল, ফ্যাশন ও রিওয়ার্ডস অফার"
+        ),
+
+        // === 5. FASHION, LIFESTYLE & ELECTRONICS (8) ===
+        OfficialSite(
+            id = "bd_fash_apex",
+            name = "Apex Footwear",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://apexfootwearltd.com",
+            defaultCategory = OfferCategory.FASHION,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Footwear clearance sales & festival promotions",
+            noteBn = "ফুটওয়্যার সেল ও উৎসবের ছাড়"
+        ),
+        OfficialSite(
+            id = "bd_fash_bata",
+            name = "Bata Bangladesh",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://www.batabd.com",
+            defaultCategory = OfferCategory.FASHION,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Bata BD discounts, vouchers & seasonal collections",
+            noteBn = "বাটা ডিসকাউন্ট, ভাউচার ও মৌসুমি অফার"
+        ),
+        OfficialSite(
+            id = "bd_elec_walton",
+            name = "Walton Bangladesh",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://waltonbd.com",
+            defaultCategory = OfferCategory.SHOPPING,
+            defaultDealType = DealType.EMI,
+            noteEn = "Appliances, phones, cashback & 0% EMI campaigns",
+            noteBn = "ইলেকট্রনিক্স ক্যাশব্যাক ও ০% ইএমআই অফার"
+        ),
+        OfficialSite(
+            id = "bd_elec_singer",
+            name = "Singer Bangladesh",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://www.singerbd.com",
+            defaultCategory = OfferCategory.SHOPPING,
+            defaultDealType = DealType.EMI,
+            noteEn = "Home appliance promos, exchange & installment offers",
+            noteBn = "হোম অ্যাপ্লায়েন্স প্রোমো ও কিস্তি সুবিধা"
+        ),
+        OfficialSite(
+            id = "bd_elec_samsung",
+            name = "Samsung Bangladesh",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://www.samsung.com/bd",
+            defaultCategory = OfferCategory.SHOPPING,
+            defaultDealType = DealType.CASHBACK,
+            noteEn = "Official Galaxy & TV cashback, EMI & bundle offers",
+            noteBn = "অফিসিয়াল গ্যালাক্সি ও টিভি ক্যাশব্যাক ও ইএমআই"
+        ),
+        OfficialSite(
+            id = "bd_fash_yellow",
+            name = "Yellow Clothing",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://www.yellowclothing.net",
+            defaultCategory = OfferCategory.FASHION,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Contemporary apparel sales & member offers",
+            noteBn = "ফ্যাশন সেল ও মেম্বার অফার"
+        ),
+        OfficialSite(
+            id = "bd_fash_sailor",
+            name = "Sailor",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://www.sailor.clothing",
+            defaultCategory = OfferCategory.FASHION,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Seasonal fashion discounts & online promos",
+            noteBn = "মৌসুমি ফ্যাশন ডিসকাউন্ট ও অনলাইন প্রোমো"
+        ),
+        OfficialSite(
+            id = "bd_fash_ecstasy",
+            name = "Ecstasy",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://ecstasybd.com",
+            defaultCategory = OfferCategory.FASHION,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Lifestyle apparel deals & festive discounts",
+            noteBn = "লাইফস্টাইল পোশাক ডিল ও উৎসব ছাড়"
+        ),
+
+        // === 6. AIRLINES & AVIATION (4) ===
         OfficialSite(
             id = "bd_air_biman",
             name = "Biman Bangladesh Airlines",
@@ -181,11 +450,11 @@ object OfficialBangladeshDirectory {
             noteBn = "অভ্যন্তরীণ রুট ডিল ও ব্যাংক কার্ড প্রোমো"
         ),
 
-        // === HOTELS ===
+        // === 7. HOTELS, MOTELS & RESORTS (13) ===
         OfficialSite(
             id = "bd_hotel_sonargaon",
             name = "Pan Pacific Sonargaon Dhaka",
-            sector = SourceSector.HOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Dhaka",
             offersUrl = "https://www.panpacific.com/en/hotels-and-resorts/pp-sonargaon-dhaka/offers.html",
             defaultCategory = OfferCategory.RESTAURANT,
@@ -196,7 +465,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_hotel_intercon",
             name = "InterContinental Dhaka",
-            sector = SourceSector.HOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Dhaka",
             offersUrl = "https://www.ihg.com/intercontinental/hotels/us/en/dhaka/dacha/hoteloffer",
             defaultCategory = OfferCategory.TRAVEL,
@@ -207,7 +476,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_hotel_radisson",
             name = "Radisson Blu Dhaka",
-            sector = SourceSector.HOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Dhaka",
             offersUrl = "https://www.radissonhotels.com/en-us/hotels/radisson-blu-dhaka-water-garden/sustainability-certifications/deals",
             defaultCategory = OfferCategory.TRAVEL,
@@ -218,7 +487,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_hotel_westin",
             name = "The Westin Dhaka",
-            sector = SourceSector.HOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Dhaka",
             offersUrl = "https://www.marriott.com/hotels/travel/dacwi-the-westin-dhaka/",
             defaultCategory = OfferCategory.RESTAURANT,
@@ -229,7 +498,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_hotel_lemeridien",
             name = "Le Méridien Dhaka",
-            sector = SourceSector.HOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Dhaka",
             offersUrl = "https://www.marriott.com/hotels/travel/dacmd-le-meridien-dhaka/",
             defaultCategory = OfferCategory.RESTAURANT,
@@ -240,7 +509,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_hotel_sheraton",
             name = "Sheraton Dhaka",
-            sector = SourceSector.HOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Dhaka",
             offersUrl = "https://www.marriott.com/hotels/travel/dacsi-sheraton-dhaka/",
             defaultCategory = OfferCategory.RESTAURANT,
@@ -251,7 +520,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_hotel_longbeach",
             name = "Long Beach Hotel Cox's Bazar",
-            sector = SourceSector.HOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Cox's Bazar",
             offersUrl = "https://longbeachhotelbd.com/",
             defaultCategory = OfferCategory.TRAVEL,
@@ -259,12 +528,10 @@ object OfficialBangladeshDirectory {
             noteEn = "Sea-view rooms, family & honeymoon packages",
             noteBn = "সি-ভিউ রুম, ফ্যামিলি ও হানিমুন প্যাকেজ"
         ),
-
-        // === RESORTS & MOTELS ===
         OfficialSite(
             id = "bd_resort_seapearl",
             name = "Sea Pearl Beach Resort & Spa",
-            sector = SourceSector.RESORT_MOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Cox's Bazar",
             offersUrl = "https://seapearlcoxsbazar.com/offers",
             defaultCategory = OfferCategory.TRAVEL,
@@ -275,7 +542,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_resort_sayeman",
             name = "Sayeman Beach Resort",
-            sector = SourceSector.RESORT_MOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Cox's Bazar",
             offersUrl = "https://sayemanresort.com/",
             defaultCategory = OfferCategory.TRAVEL,
@@ -286,7 +553,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_resort_dusai",
             name = "DuSai Resort & Spa",
-            sector = SourceSector.RESORT_MOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Sylhet",
             offersUrl = "https://dusairesorts.com/",
             defaultCategory = OfferCategory.TRAVEL,
@@ -297,7 +564,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_resort_grandsultan",
             name = "Grand Sultan Tea Resort & Golf",
-            sector = SourceSector.RESORT_MOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Sylhet",
             offersUrl = "https://www.grandsultanresort.com/",
             defaultCategory = OfferCategory.TRAVEL,
@@ -308,7 +575,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_resort_palace",
             name = "The Palace Luxury Resort",
-            sector = SourceSector.RESORT_MOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Sylhet",
             offersUrl = "https://www.thepalacelife.com/",
             defaultCategory = OfferCategory.TRAVEL,
@@ -319,7 +586,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_motel_parjatan",
             name = "Bangladesh Parjatan Motels",
-            sector = SourceSector.RESORT_MOTEL,
+            sector = SourceSector.HOTEL_RESORT,
             city = "Nationwide",
             offersUrl = "https://hotels.gov.bd/",
             defaultCategory = OfferCategory.TRAVEL,
@@ -328,14 +595,14 @@ object OfficialBangladeshDirectory {
             noteBn = "সরকারি পর্যটন মোটেল ও হোটেল বুকিং পোর্টাল"
         ),
 
-        // === AMUSEMENT & WATER PARKS ===
+        // === 8. THEME, AMUSEMENT & WATER PARKS (4) ===
         OfficialSite(
             id = "bd_park_fantasy",
             name = "Fantasy Kingdom",
             sector = SourceSector.PARK,
             city = "Dhaka",
             offersUrl = "https://fantasykingdom.net/",
-            defaultCategory = OfferCategory.TRAVEL,
+            defaultCategory = OfferCategory.ENTERTAINMENT,
             defaultDealType = DealType.DISCOUNT,
             noteEn = "Theme park, Water Kingdom & Resort combo ticket offers",
             noteBn = "থিম পার্ক, ওয়াটার কিংডম ও রিসোর্ট কম্বো অফার"
@@ -346,7 +613,7 @@ object OfficialBangladeshDirectory {
             sector = SourceSector.PARK,
             city = "Dhaka",
             offersUrl = "https://nandanpark.com.bd/",
-            defaultCategory = OfferCategory.TRAVEL,
+            defaultCategory = OfferCategory.ENTERTAINMENT,
             defaultDealType = DealType.DISCOUNT,
             noteEn = "Water World & amusement park entry/ride packages",
             noteBn = "ওয়াটার ওয়ার্ল্ড ও পার্ক টিকিট প্যাকেজ"
@@ -357,7 +624,7 @@ object OfficialBangladeshDirectory {
             sector = SourceSector.PARK,
             city = "Dhaka",
             offersUrl = "https://www.toggifunworld.com/",
-            defaultCategory = OfferCategory.TRAVEL,
+            defaultCategory = OfferCategory.ENTERTAINMENT,
             defaultDealType = DealType.DISCOUNT,
             noteEn = "Indoor VR/AR theme park packages & group deals",
             noteBn = "ইনডোর থিম পার্ক প্যাকেজ ও গ্রুপ ডিল"
@@ -368,39 +635,41 @@ object OfficialBangladeshDirectory {
             sector = SourceSector.PARK,
             city = "Dhaka",
             offersUrl = "https://www.manabay.com/",
-            defaultCategory = OfferCategory.TRAVEL,
+            defaultCategory = OfferCategory.ENTERTAINMENT,
             defaultDealType = DealType.DISCOUNT,
             noteEn = "Gazaria water park ticket bundles & promo offers",
             noteBn = "মানা বে ওয়াটার পার্ক টিকিট ও প্রোমো অফার"
         ),
 
-        // === OTHER BD TRAVEL, FINTECH & SHOPPING ===
+        // === 9. CINEMAS, ENTERTAINMENT & EVENTS (2) ===
         OfficialSite(
-            id = "bd_other_bkash",
-            name = "bKash Campaigns",
-            sector = SourceSector.OTHER,
+            id = "bd_cine_star",
+            name = "Star Cineplex",
+            sector = SourceSector.CINEMA,
             city = "Nationwide",
-            offersUrl = "https://www.bkash.com/en/campaign",
-            defaultCategory = OfferCategory.CASHBACK_EMI,
-            defaultDealType = DealType.CASHBACK,
-            noteEn = "Official bKash cashback, coupon & merchant campaigns",
-            noteBn = "বিকাশ ক্যাশব্যাক, কুপন ও মার্চেন্ট ক্যাম্পেইন"
+            offersUrl = "https://www.starcineplex.com",
+            defaultCategory = OfferCategory.ENTERTAINMENT,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Movie ticket promos, bank card & festive screenings",
+            noteBn = "মুভি টিকিট প্রোমো ও ব্যাংক কার্ড অফার"
         ),
         OfficialSite(
-            id = "bd_other_nagad",
-            name = "Nagad Offers",
-            sector = SourceSector.OTHER,
-            city = "Nationwide",
-            offersUrl = "https://www.mynagad.com/offers/",
-            defaultCategory = OfferCategory.CASHBACK_EMI,
-            defaultDealType = DealType.CASHBACK,
-            noteEn = "Official Nagad cashback & instant discount offers",
-            noteBn = "নগদ ক্যাশব্যাক ও ইনস্ট্যান্ট ডিসকাউন্ট অফার"
+            id = "bd_cine_blockbuster",
+            name = "Blockbuster Cinemas",
+            sector = SourceSector.CINEMA,
+            city = "Dhaka",
+            offersUrl = "https://blockbusterbd.com",
+            defaultCategory = OfferCategory.ENTERTAINMENT,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Cinema ticket deals, combo snacks & student promos",
+            noteBn = "সিনেমা টিকিট ডিল ও স্ন্যাক কম্বো অফার"
         ),
+
+        // === 10. TRAVEL AGENCIES, TOURS & TOURISM (3) ===
         OfficialSite(
             id = "bd_other_sharetrip",
             name = "ShareTrip Promotions",
-            sector = SourceSector.OTHER,
+            sector = SourceSector.TRAVEL,
             city = "Nationwide",
             offersUrl = "https://sharetrip.net/promotions",
             defaultCategory = OfferCategory.TRAVEL,
@@ -411,7 +680,7 @@ object OfficialBangladeshDirectory {
         OfficialSite(
             id = "bd_other_gozayaan",
             name = "GoZayaan Offers",
-            sector = SourceSector.OTHER,
+            sector = SourceSector.TRAVEL,
             city = "Nationwide",
             offersUrl = "https://gozayaan.com/offers",
             defaultCategory = OfferCategory.TRAVEL,
@@ -420,20 +689,22 @@ object OfficialBangladeshDirectory {
             noteBn = "গোযায়ান ফ্লাইট, হোটেল ও রিসোর্ট ছাড়"
         ),
         OfficialSite(
-            id = "bd_other_chaldal",
-            name = "Chaldal Offers",
-            sector = SourceSector.OTHER,
-            city = "Dhaka",
-            offersUrl = "https://chaldal.com/offers",
-            defaultCategory = OfferCategory.SHOPPING,
+            id = "bd_trav_shohoz",
+            name = "Shohoz",
+            sector = SourceSector.TRAVEL,
+            city = "Nationwide",
+            offersUrl = "https://www.shohoz.com",
+            defaultCategory = OfferCategory.TRAVEL,
             defaultDealType = DealType.DISCOUNT,
-            noteEn = "Live grocery discounts & bundle offers",
-            noteBn = "গ্রোসারি ডিসকাউন্ট ও বান্ডেল অফার"
+            noteEn = "Bus, launch, train & event ticket promotions",
+            noteBn = "বাস, লঞ্চ, ট্রেন ও ইভেন্ট টিকিট অফার"
         ),
+
+        // === 11. E-COMMERCE (2) ===
         OfficialSite(
             id = "bd_other_daraz",
             name = "Daraz Mega Deals",
-            sector = SourceSector.OTHER,
+            sector = SourceSector.ECOMMERCE,
             city = "Nationwide",
             offersUrl = "https://www.daraz.com.bd/mega-deals/",
             defaultCategory = OfferCategory.ONLINE,
@@ -442,15 +713,94 @@ object OfficialBangladeshDirectory {
             noteBn = "দারাজ বাংলাদেশ ফ্ল্যাশ সেল ও ব্যাংক অফার"
         ),
         OfficialSite(
-            id = "bd_other_foodpanda",
-            name = "Foodpanda BD Vouchers",
-            sector = SourceSector.OTHER,
-            city = "Nationwide",
-            offersUrl = "https://www.foodpanda.com.bd/contents/how-to-deal",
-            defaultCategory = OfferCategory.RESTAURANT,
+            id = "bd_other_chaldal",
+            name = "Chaldal Offers",
+            sector = SourceSector.ECOMMERCE,
+            city = "Dhaka",
+            offersUrl = "https://chaldal.com/offers",
+            defaultCategory = OfferCategory.GROCERY,
             defaultDealType = DealType.DISCOUNT,
-            noteEn = "Food & grocery voucher guide (app offers)",
-            noteBn = "ফুড ও গ্রোসারি ভাউচার গাইড"
+            noteEn = "Live grocery discounts & bundle offers",
+            noteBn = "গ্রোসারি ডিসকাউন্ট ও বান্ডেল অফার"
+        ),
+
+        // === 12. TELECOM, INTERNET & DIGITAL SERVICES (7) ===
+        OfficialSite(
+            id = "bd_tel_gp",
+            name = "Grameenphone",
+            sector = SourceSector.TELECOM,
+            city = "Nationwide",
+            offersUrl = "https://www.grameenphone.com",
+            defaultCategory = OfferCategory.TELECOM,
+            defaultDealType = DealType.CASHBACK,
+            noteEn = "MyGP internet packs, GPStar partner discounts & recharge offers",
+            noteBn = "মাইজিপি ইন্টারনেট, জিপি স্টার ও রিচার্জ অফার"
+        ),
+        OfficialSite(
+            id = "bd_tel_robi",
+            name = "Robi Axiata",
+            sector = SourceSector.TELECOM,
+            city = "Nationwide",
+            offersUrl = "https://www.robi.com.bd",
+            defaultCategory = OfferCategory.TELECOM,
+            defaultDealType = DealType.CASHBACK,
+            noteEn = "Robi Elite discounts, data bundles & digital cashback",
+            noteBn = "রবি এলিট ছাড়, ডেটা বান্ডেল ও ক্যাশব্যাক"
+        ),
+        OfficialSite(
+            id = "bd_tel_bl",
+            name = "Banglalink",
+            sector = SourceSector.TELECOM,
+            city = "Nationwide",
+            offersUrl = "https://www.banglalink.net",
+            defaultCategory = OfferCategory.TELECOM,
+            defaultDealType = DealType.CASHBACK,
+            noteEn = "Orange Club offers, MyBL data deals & promos",
+            noteBn = "অরেঞ্জ ক্লাব ও মাইবিএল ডেটা অফার"
+        ),
+        OfficialSite(
+            id = "bd_tel_teletalk",
+            name = "Teletalk Bangladesh",
+            sector = SourceSector.TELECOM,
+            city = "Nationwide",
+            offersUrl = "https://www.teletalk.com.bd",
+            defaultCategory = OfferCategory.TELECOM,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Official Teletalk data, voice & student packages",
+            noteBn = "টেলিটক ডেটা, ভয়েস ও স্টুডেন্ট প্যাকেজ"
+        ),
+        OfficialSite(
+            id = "bd_other_bkash",
+            name = "bKash Campaigns",
+            sector = SourceSector.TELECOM,
+            city = "Nationwide",
+            offersUrl = "https://www.bkash.com/en/campaign",
+            defaultCategory = OfferCategory.CASHBACK_EMI,
+            defaultDealType = DealType.CASHBACK,
+            noteEn = "Official bKash cashback, coupon & merchant campaigns",
+            noteBn = "বিকাশ ক্যাশব্যাক, কুপন ও মার্চেন্ট ক্যাম্পেইন"
+        ),
+        OfficialSite(
+            id = "bd_other_nagad",
+            name = "Nagad Offers",
+            sector = SourceSector.TELECOM,
+            city = "Nationwide",
+            offersUrl = "https://www.mynagad.com/offers/",
+            defaultCategory = OfferCategory.CASHBACK_EMI,
+            defaultDealType = DealType.CASHBACK,
+            noteEn = "Official Nagad cashback & instant discount offers",
+            noteBn = "নগদ ক্যাশব্যাক ও ইনস্ট্যান্ট ডিসকাউন্ট অফার"
+        ),
+        OfficialSite(
+            id = "bd_dig_pathao",
+            name = "Pathao",
+            sector = SourceSector.TELECOM,
+            city = "Nationwide",
+            offersUrl = "https://pathao.com",
+            defaultCategory = OfferCategory.TELECOM,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Pathao ride, food & parcel promo campaigns",
+            noteBn = "পাঠাও রাইড, ফুড ও পার্সেল প্রোমো অফার"
         )
     )
 

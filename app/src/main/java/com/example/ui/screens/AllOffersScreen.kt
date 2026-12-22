@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.example.model.DealType
 import com.example.model.Offer
 import com.example.model.OfferCategory
+import com.example.model.OfficialBangladeshDirectory
 import com.example.model.UiState
 import com.example.ui.LocationFilterMode
 import com.example.ui.OfferFilterState
@@ -74,6 +76,7 @@ fun AllOffersScreen(
     onSearchChange: (String) -> Unit,
     onCategorySelect: (OfferCategory?) -> Unit,
     onDealTypeSelect: (DealType?) -> Unit,
+    onBankSelect: (String?) -> Unit,
     onLocationModeSelect: (LocationFilterMode) -> Unit,
     onCitySelect: (String) -> Unit,
     onSortSelect: (OfferSort) -> Unit,
@@ -242,6 +245,18 @@ fun AllOffersScreen(
                     }
                     item {
                         FilterChip(
+                            selected = filterState.sort == OfferSort.LATEST,
+                            onClick = {
+                                onSortSelect(
+                                    if (filterState.sort == OfferSort.LATEST) OfferSort.TRENDING
+                                    else OfferSort.LATEST
+                                )
+                            },
+                            label = { Text(strings.sortLatest) }
+                        )
+                    }
+                    item {
+                        FilterChip(
                             selected = filterState.sort == OfferSort.DISCOUNT,
                             onClick = {
                                 onSortSelect(
@@ -264,12 +279,35 @@ fun AllOffersScreen(
                             label = { Text(strings.sortExpiring) }
                         )
                     }
-                    if (filterState.category != null || filterState.dealType != null || filterState.query.isNotBlank()) {
+                    if (filterState.category != null || filterState.dealType != null ||
+                        filterState.query.isNotBlank() || !filterState.bankFilter.isNullOrBlank()
+                    ) {
                         item {
                             TextButton(onClick = onClearFilters) {
                                 Text(if (strings.isBn) "রিসেট" else "Reset")
                             }
                         }
+                    }
+                }
+
+                // Bank / Card filter chips
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(OfficialBangladeshDirectory.popularBanksAndCards) { bank ->
+                        FilterChip(
+                            selected = filterState.bankFilter == bank,
+                            onClick = { onBankSelect(bank) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.AccountBalance,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = { Text(bank) }
+                        )
                     }
                 }
             }

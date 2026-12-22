@@ -5,13 +5,17 @@ enum class OfferCategory(
     val labelEn: String,
     val labelBn: String
 ) {
-    RESTAURANT("RESTAURANT", "Restaurant", "রেস্টুরেন্ট"),
-    SHOPPING("SHOPPING", "Shopping", "শপিং"),
-    FASHION("FASHION", "Fashion", "ফ্যাশন"),
-    TRAVEL("TRAVEL", "Travel", "ট্রাভেল"),
-    ONLINE("ONLINE", "Online Deals", "অনলাইন ডিলস"),
     BANKING("BANKING", "Bank & Card", "ব্যাংক ও কার্ড"),
-    CASHBACK_EMI("CASHBACK_EMI", "Cashback & EMI", "ক্যাশব্যাক ও ইএমআই");
+    HEALTHCARE("HEALTHCARE", "Hospitals & Health", "হাসপাতাল ও স্বাস্থ্য"),
+    RESTAURANT("RESTAURANT", "Restaurant", "রেস্টুরেন্ট"),
+    GROCERY("GROCERY", "Malls & Grocery", "মল ও সুপারশপ"),
+    FASHION("FASHION", "Fashion & Lifestyle", "ফ্যাশন ও লাইফস্টাইল"),
+    SHOPPING("SHOPPING", "Shopping & Tech", "শপিং ও ইলেকট্রনিক্স"),
+    TRAVEL("TRAVEL", "Travel & Resorts", "ট্রাভেল ও রিসোর্ট"),
+    ENTERTAINMENT("ENTERTAINMENT", "Parks & Cinema", "পার্ক ও সিনেমা"),
+    ONLINE("ONLINE", "E-commerce", "ই-কমার্স"),
+    CASHBACK_EMI("CASHBACK_EMI", "Cashback & EMI", "ক্যাশব্যাক ও ইএমআই"),
+    TELECOM("TELECOM", "Telecom & Digital", "টেলিকম ও ডিজিটাল");
 
     companion object {
         fun fromRaw(raw: String?): OfferCategory =
@@ -43,12 +47,27 @@ enum class SourceStatus(
     val labelBn: String
 ) {
     DEMO("DEMO", "Demo Data", "ডেমো ডেটা"),
-    FEED("FEED", "Feed Import", "ফিড ইমপোর্ট"),
+    FEED("FEED", "Unverified Live", "অযাচাইকৃত লাইভ"),
     VERIFIED("VERIFIED", "Verified", "যাচাইকৃত");
 
     companion object {
         fun fromRaw(raw: String?): SourceStatus =
             entries.firstOrNull { it.key == raw } ?: FEED
+    }
+}
+
+enum class ApprovalStatus(
+    val key: String,
+    val labelEn: String,
+    val labelBn: String
+) {
+    APPROVED("APPROVED", "Approved", "অনুমোদিত"),
+    PENDING("PENDING", "Pending Review", "পর্যালোচনাধীন"),
+    REJECTED("REJECTED", "Rejected", "বাতিল");
+
+    companion object {
+        fun fromRaw(raw: String?): ApprovalStatus =
+            entries.firstOrNull { it.key.equals(raw, true) } ?: APPROVED
     }
 }
 
@@ -66,15 +85,20 @@ data class Offer(
     val bankName: String = "",
     val city: String = "Nationwide",
     val area: String = "",
+    val eligibilityEn: String = "",
+    val eligibilityBn: String = "",
     val termsEn: String = "",
     val termsBn: String = "",
     val promoCode: String = "",
     val sourceName: String = "Offer World Live Feed",
     val sourceUrl: String = "",
     val sourceStatus: String = SourceStatus.FEED.key,
+    val approvalStatus: String = ApprovalStatus.APPROVED.key,
     val bannerKey: String = "",
     val imageUrl: String = "",
+    val startDateMillis: Long = 0L,
     val expiresAtMillis: Long = 0L,
+    val verifiedAtMillis: Long = 0L,
     val featured: Boolean = false,
     val trending: Boolean = false,
     val active: Boolean = true,
@@ -87,9 +111,12 @@ data class Offer(
         if (isBn && descriptionBn.isNotBlank()) descriptionBn else descriptionEn
     fun localizedTerms(isBn: Boolean): String =
         if (isBn && termsBn.isNotBlank()) termsBn else termsEn
+    fun localizedEligibility(isBn: Boolean): String =
+        if (isBn && eligibilityBn.isNotBlank()) eligibilityBn else eligibilityEn
     fun categoryEnum(): OfferCategory = OfferCategory.fromRaw(category)
     fun dealTypeEnum(): DealType = DealType.fromRaw(dealType)
     fun sourceStatusEnum(): SourceStatus = SourceStatus.fromRaw(sourceStatus)
+    fun approvalStatusEnum(): ApprovalStatus = ApprovalStatus.fromRaw(approvalStatus)
     fun expired(): Boolean = expiresAtMillis > 0L && expiresAtMillis < System.currentTimeMillis()
 }
 

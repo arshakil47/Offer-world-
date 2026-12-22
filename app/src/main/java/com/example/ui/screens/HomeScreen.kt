@@ -121,6 +121,7 @@ fun HomeScreen(
     onSearchChange: (String) -> Unit,
     onCategorySelect: (OfferCategory?) -> Unit,
     onDealTypeSelect: (DealType?) -> Unit,
+    onBankSelect: (String?) -> Unit,
     onSortSelect: (OfferSort) -> Unit,
     onClearFilters: () -> Unit,
     onRefreshLive: () -> Unit,
@@ -145,12 +146,28 @@ fun HomeScreen(
 
     val hasActiveFilters = filterState.query.isNotBlank() ||
         filterState.category != null ||
-        filterState.dealType != null
+        filterState.dealType != null ||
+        !filterState.bankFilter.isNullOrBlank()
 
     val trending = remember(displayOffers) {
         displayOffers
             .filter { it.active && (it.trending || it.featured || it.discountPercent >= 40L) }
             .sortedByDescending { it.discountPercent }
+            .take(6)
+    }
+
+    val latestOffers = remember(displayOffers) {
+        displayOffers
+            .filter { it.active }
+            .sortedByDescending { it.updatedAtMillis.coerceAtLeast(it.createdAtMillis) }
+            .take(6)
+    }
+
+    val expiringSoonOffers = remember(displayOffers) {
+        val now = System.currentTimeMillis()
+        displayOffers
+            .filter { it.active && it.expiresAtMillis > now }
+            .sortedBy { it.expiresAtMillis }
             .take(6)
     }
 
@@ -623,6 +640,18 @@ fun HomeScreen(
                 ) {
                     item {
                         FilterChip(
+                            selected = filterState.sort == OfferSort.LATEST,
+                            onClick = {
+                                onSortSelect(
+                                    if (filterState.sort == OfferSort.LATEST) OfferSort.TRENDING
+                                    else OfferSort.LATEST
+                                )
+                            },
+                            label = { Text(strings.sortLatest) }
+                        )
+                    }
+                    item {
+                        FilterChip(
                             selected = filterState.sort == OfferSort.DISCOUNT,
                             onClick = {
                                 onSortSelect(
@@ -660,6 +689,32 @@ fun HomeScreen(
                                 Text(if (strings.isBn) "রিসেট" else "Reset")
                             }
                         }
+                    }
+                }
+
+                // Bank / Card-wise offer filter chips
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items(OfficialBangladeshDirectory.popularBanksAndCards) { bank ->
+                        FilterChip(
+                            selected = filterState.bankFilter == bank,
+                            onClick = { onBankSelect(bank) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.AccountBalance,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = { Text(bank) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = BrandBlue.copy(alpha = 0.16f)
+                            ),
+                            modifier = Modifier.testTag("home_bank_chip_${bank.lowercase().replace(" ", "_")}")
+                        )
                     }
                 }
             }
@@ -745,7 +800,63 @@ fun HomeScreen(
                                 contentPadding = PaddingValues(horizontal = 16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items(trending, key = { it.id }) { offer ->
+                                items(trending, key = { "tr_${it.id}" }) { offer ->
+                                    CompactOfferCard(
+                                        offer = offer,
+                                        isSaved = offer.id in savedIds,
+                                        onClick = { onOfferClick(offer.id) },
+                                        onToggleSave = { onToggleSave(offer) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (latestOffers.isNotEmpty() && !hasActiveFilters && filterState.locationMode != LocationFilterMode.LOCAL_ONLY) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SectionHeader(
+                                title = strings.latestOffers,
+                                actionLabel = strings.seeAll,
+                                onAction = {
+                                    onSortSelect(OfferSort.LATEST)
+                                    onOpenAllOffers()
+                                }
+                            )
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(latestOffers, key = { "lt_${it.id}" }) { offer ->
+                                    CompactOfferCard(
+                                        offer = offer,
+                                        isSaved = offer.id in savedIds,
+                                        onClick = { onOfferClick(offer.id) },
+                                        onToggleSave = { onToggleSave(offer) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (expiringSoonOffers.isNotEmpty() && !hasActiveFilters) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SectionHeader(
+                                title = strings.expiringSoonOffers,
+                                actionLabel = strings.seeAll,
+                                onAction = {
+                                    onSortSelect(OfferSort.EXPIRING_SOON)
+                                    onOpenAllOffers()
+                                }
+                            )
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(expiringSoonOffers, key = { "ex_${it.id}" }) { offer ->
                                     CompactOfferCard(
                                         offer = offer,
                                         isSaved = offer.id in savedIds,

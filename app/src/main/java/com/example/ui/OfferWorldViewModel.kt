@@ -9,6 +9,7 @@ import com.example.data.FeedCollectorService
 import com.example.data.OfferWorldRepository
 import com.example.data.PreferencesRepository
 import com.example.data.UserPrefs
+import com.example.model.ApprovalStatus
 import com.example.model.Banner
 import com.example.model.DealType
 import com.example.model.FeedSource
@@ -23,6 +24,8 @@ import com.example.util.LocationHelper
 import com.example.util.NetworkStatus
 import com.example.util.OfferNotificationHelper
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +42,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class OfferSort {
-    TRENDING, DISCOUNT, EXPIRING_SOON
+    TRENDING, LATEST, DISCOUNT, EXPIRING_SOON
 }
 
 enum class LocationFilterMode(val key: String) {
@@ -57,6 +60,7 @@ data class OfferFilterState(
     val query: String = "",
     val category: OfferCategory? = null,
     val dealType: DealType? = null,
+    val bankFilter: String? = null,
     val city: String = "Nationwide",
     val locationMode: LocationFilterMode = LocationFilterMode.NEAR_ME,
     val sort: OfferSort = OfferSort.TRENDING
@@ -160,11 +164,48 @@ class OfferWorldViewModel(
     val displayOffers: StateFlow<List<Offer>> = offersState
         .map { state ->
             when (state) {
-                is UiState.Success -> state.data.filter { it.active && it.sourceStatus != SourceStatus.DEMO.key }
+                is UiState.Success -> {
+                    val seen = linkedMapOf<String, Offer>()
+                    state.data
+                        .filter {
+                            it.active &&
+                                !it.expired() &&
+                                it.sourceStatus != SourceStatus.DEMO.key &&
+                                it.approvalStatus == ApprovalStatus.APPROVED.key
+                        }
+                        .forEach { offer ->
+                            val k = "${offer.merchant.lowercase().trim()}|${offer.titleEn.lowercase().trim()}"
+                            if (k !in seen) seen[k] = offer
+                        }
+                    seen.values.toList()
+                }
                 else -> emptyList()
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
+    val expiredOfferCount: StateFlow<Int> = offersState
+        .map { state ->
+            (state as? UiState.Success)?.data?.count { it.expired() } ?: 0
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
+
+    val pendingApprovalCount: StateFlow<Int> = offersState
+        .map { state ->
+            (state as? UiState.Success)?.data?.count {
+                it.approvalStatus == ApprovalStatus.PENDING.key ||
+                    (it.sourceStatus == SourceStatus.FEED.key && it.approvalStatus == ApprovalStatus.APPROVED.key)
+            } ?: 0
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
+
+    val duplicateCount: StateFlow<Int> = offersState
+        .map { state ->
+            val list = (state as? UiState.Success)?.data.orEmpty()
+            val unique = list.map { "${it.merchant.lowercase().trim()}|${it.titleEn.lowercase().trim()}" }.toSet()
+            (list.size - unique.size).coerceAtLeast(0)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
 
     /**
      * Carousel banners are always backed by real admin banners or the top highest-discount
@@ -240,9 +281,18 @@ class OfferWorldViewModel(
         val userCity = filter.city
 
         val matched = offers.filter { offer ->
-            if (!offer.active || offer.sourceStatus == SourceStatus.DEMO.key) return@filter false
+            if (!offer.active || offer.expired() || offer.sourceStatus == SourceStatus.DEMO.key) return@filter false
             if (filter.category != null && offer.category != filter.category.key) return@filter false
             if (filter.dealType != null && offer.dealType != filter.dealType.key) return@filter false
+            if (!filter.bankFilter.isNullOrBlank()) {
+                val bf = filter.bankFilter
+                val matchesBank = offer.bankName.contains(bf, true) ||
+                    offer.merchant.contains(bf, true) ||
+                    offer.titleEn.contains(bf, true) ||
+                    offer.eligibilityEn.contains(bf, true) ||
+                    offer.descriptionEn.contains(bf, true)
+                if (!matchesBank) return@filter false
+            }
 
             val isOnlineWorldwide = offer.city.equals("Online / Worldwide", true) || offer.city.isBlank()
             val isNationwide = offer.city.equals("Nationwide", true)
@@ -299,6 +349,10 @@ class OfferWorldViewModel(
                     .thenByDescending { it.featured }
                     .thenByDescending { it.discountPercent }
             )
+            OfferSort.LATEST -> matched.sortedWith(
+                compareByDescending(cityPriority)
+                    .thenByDescending { it.updatedAtMillis.coerceAtLeast(it.createdAtMillis) }
+            )
             OfferSort.DISCOUNT -> matched.sortedWith(
                 compareByDescending(cityPriority)
                     .thenByDescending { it.discountPercent }
@@ -345,6 +399,16 @@ class OfferWorldViewModel(
                     wasOffline = true
                 } else if (status == NetworkStatus.ONLINE && (wasOffline || (displayOffers.value.isEmpty() && _lastSyncError.value != null))) {
                     wasOffline = false
+                    refreshLiveOffers(userInitiated = false)
+                }
+            }
+        }
+
+        // Periodic scheduled refresh every 30 minutes while app is active
+        viewModelScope.launch {
+            while (isActive) {
+                delay(PERIODIC_REFRESH_MS)
+                if (networkStatus.value == NetworkStatus.ONLINE && !_syncingLiveOffers.value) {
                     refreshLiveOffers(userInitiated = false)
                 }
             }
@@ -457,6 +521,12 @@ class OfferWorldViewModel(
 
     fun selectDealTypeFilter(dealType: DealType?) {
         _filterState.value = _filterState.value.copy(dealType = dealType)
+    }
+
+    fun selectBankFilter(bank: String?) {
+        _filterState.value = _filterState.value.copy(
+            bankFilter = if (_filterState.value.bankFilter == bank) null else bank
+        )
     }
 
     fun selectSort(sort: OfferSort) {
@@ -636,6 +706,48 @@ class OfferWorldViewModel(
         }
     }
 
+    fun approveOffer(offerId: String) {
+        val isBn = userPrefs.value.language == "bn"
+        viewModelScope.launch {
+            _busyAction.value = true
+            repository.approveAndVerifyOffer(offerId)
+                .onSuccess {
+                    _events.emit(
+                        if (isBn) "অফার অনুমোদিত ও যাচাইকৃত হয়েছে" else "Offer approved & marked Verified"
+                    )
+                }
+                .onFailure { _events.emit(it.localizedMessage ?: "Failed to approve offer") }
+            _busyAction.value = false
+        }
+    }
+
+    fun rejectOffer(offerId: String) {
+        val isBn = userPrefs.value.language == "bn"
+        viewModelScope.launch {
+            _busyAction.value = true
+            repository.rejectOffer(offerId)
+                .onSuccess { _events.emit(if (isBn) "অফার বাতিল করা হয়েছে" else "Offer rejected & hidden") }
+                .onFailure { _events.emit(it.localizedMessage ?: "Failed to reject offer") }
+            _busyAction.value = false
+        }
+    }
+
+    fun cleanupExpiredOffers() {
+        val isBn = userPrefs.value.language == "bn"
+        viewModelScope.launch {
+            _busyAction.value = true
+            repository.cleanupExpiredOffers()
+                .onSuccess { count ->
+                    _events.emit(
+                        if (isBn) "$count টি মেয়াদোত্তীর্ণ অফার সরানো হয়েছে"
+                        else "Cleaned up $count expired offer(s)"
+                    )
+                }
+                .onFailure { _events.emit(it.localizedMessage ?: "Cleanup failed") }
+            _busyAction.value = false
+        }
+    }
+
     fun broadcastNotification(
         context: Context,
         titleEn: String,
@@ -710,5 +822,6 @@ class OfferWorldViewModel(
     companion object {
         private const val TAG = "OfferWorldVM"
         private const val STOP_TIMEOUT_MS = 5000L
+        private const val PERIODIC_REFRESH_MS = 30L * 60L * 1000L
     }
 }

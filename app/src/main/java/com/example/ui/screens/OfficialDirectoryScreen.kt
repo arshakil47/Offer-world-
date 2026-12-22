@@ -25,14 +25,20 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Attractions
-import androidx.compose.material.icons.filled.BeachAccess
+import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Hotel
+import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -66,9 +72,14 @@ import com.example.model.OfficialSite
 import com.example.model.SourceSector
 import com.example.ui.theme.CatBanking
 import com.example.ui.theme.CatCashback
+import com.example.ui.theme.CatEntertainment
+import com.example.ui.theme.CatFashion
+import com.example.ui.theme.CatGrocery
+import com.example.ui.theme.CatHealthcare
 import com.example.ui.theme.CatOnline
 import com.example.ui.theme.CatRestaurant
 import com.example.ui.theme.CatShopping
+import com.example.ui.theme.CatTelecom
 import com.example.ui.theme.CatTravel
 import com.example.ui.theme.VerifiedGreen
 import com.example.ui.theme.VerifiedGreenContainer
@@ -76,11 +87,17 @@ import com.example.util.LocalAppStrings
 
 fun sectorVisual(sector: SourceSector): Pair<ImageVector, Color> = when (sector) {
     SourceSector.BANK -> Icons.Filled.AccountBalance to CatBanking
+    SourceSector.HOSPITAL -> Icons.Filled.LocalHospital to CatHealthcare
+    SourceSector.RESTAURANT -> Icons.Filled.Restaurant to CatRestaurant
+    SourceSector.SUPERMARKET -> Icons.Filled.Storefront to CatGrocery
+    SourceSector.FASHION_ELECTRONICS -> Icons.Filled.Checkroom to CatFashion
     SourceSector.AVIATION -> Icons.Filled.FlightTakeoff to CatTravel
-    SourceSector.HOTEL -> Icons.Filled.Hotel to CatRestaurant
-    SourceSector.RESORT_MOTEL -> Icons.Filled.BeachAccess to CatCashback
+    SourceSector.HOTEL_RESORT -> Icons.Filled.Hotel to CatCashback
     SourceSector.PARK -> Icons.Filled.Attractions to CatShopping
-    SourceSector.OTHER -> Icons.Filled.ShoppingBag to CatOnline
+    SourceSector.CINEMA -> Icons.Filled.Movie to CatEntertainment
+    SourceSector.TRAVEL -> Icons.Filled.TravelExplore to CatTravel
+    SourceSector.ECOMMERCE -> Icons.Filled.ShoppingCart to CatOnline
+    SourceSector.TELECOM -> Icons.Filled.SignalCellularAlt to CatTelecom
 }
 
 @Composable

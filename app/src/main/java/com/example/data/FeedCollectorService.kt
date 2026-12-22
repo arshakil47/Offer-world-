@@ -1,5 +1,6 @@
 package com.example.data
 
+import com.example.model.ApprovalStatus
 import com.example.model.DealType
 import com.example.model.FeedSource
 import com.example.model.Offer
@@ -79,10 +80,7 @@ class FeedCollectorService(
                     }
             }
 
-            // Deduplicate by title + sourceUrl keeping richer entries
-            val deduped = allOffers.distinctBy {
-                (it.titleEn.lowercase().trim() + "|" + it.sourceUrl.trim()).hashCode()
-            }
+            val deduped = deduplicateOffers(allOffers)
 
             MultiSourceFetchResult(
                 offers = deduped,
@@ -127,9 +125,7 @@ class FeedCollectorService(
                 }
             }
 
-            val deduped = allOffers.distinctBy {
-                (it.titleEn.lowercase().trim() + "|" + it.sourceUrl.trim()).hashCode()
-            }
+            val deduped = deduplicateOffers(allOffers)
             OfficialSitesScanResult(
                 offers = deduped,
                 siteStatuses = statuses,
@@ -206,10 +202,15 @@ class FeedCollectorService(
 
                 val resolvedLink = resolveHttpsUrl(site.offersUrl, rawHref)
                 val img = extractFirstHttpsImage(inner).ifBlank { pageOgImage }
+                val startMillis = extractStartDateMillis(text)
                 val deadline = extractDeadlineMillis(text)
+                // Skip already-expired promotions
+                if (deadline > 0L && deadline < now) return@forEach
                 val discountPct = extractDiscountPercent(text)
                 val badge = extractDiscountBadge(text) ?: extractPriceBadge(text) ?: "LIVE OFFER"
                 val dealType = inferDealType(text).takeIf { it != DealType.ONLINE_DEAL } ?: site.defaultDealType
+                val eligibility = extractEligibility(text)
+                val inferredCat = inferCategory(text, site.defaultCategory.key)
 
                 seenTitles.add(lower)
                 results.add(
@@ -220,18 +221,21 @@ class FeedCollectorService(
                         descriptionEn = "Live promotion found on ${site.name} (${site.domain}). Tap Official Website for full eligibility and latest booking terms.",
                         discountLabel = badge,
                         discountPercent = discountPct,
-                        category = site.defaultCategory.key,
+                        category = inferredCat.key,
                         dealType = dealType.key,
                         bankName = if (site.sector.key == "BANK") site.name else extractBankHint(text),
                         city = site.city,
                         area = "",
+                        eligibilityEn = eligibility,
                         termsEn = "• Extracted live from ${site.name} official website.\n• Verify complete terms, blackout dates & eligibility directly on ${site.domain}.",
                         promoCode = extractPromoCode(text),
                         sourceName = site.name,
                         sourceUrl = resolvedLink.take(500),
                         sourceStatus = SourceStatus.FEED.key,
-                        bannerKey = defaultBannerForCategory(site.defaultCategory),
+                        approvalStatus = ApprovalStatus.APPROVED.key,
+                        bannerKey = defaultBannerForCategory(inferredCat),
                         imageUrl = img.takeIf { ImageHelper.isSafeHttpsUrl(it) }.orEmpty(),
+                        startDateMillis = startMillis,
                         expiresAtMillis = deadline,
                         featured = discountPct >= 20L || results.isEmpty(),
                         trending = true,
@@ -250,37 +254,43 @@ class FeedCollectorService(
             val ogDesc = extractMetaContent(html, "og:description")?.let { stripHtml(it).trim() }.orEmpty()
             val combined = "$ogTitle $ogDesc"
             if (ogTitle.length >= 10 && looksLikeRealOffer(combined)) {
+                val startMillis = extractStartDateMillis(combined)
                 val deadline = extractDeadlineMillis(combined)
-                val discountPct = extractDiscountPercent(combined)
-                val badge = extractDiscountBadge(combined) ?: "OFFICIAL OFFER"
-                results.add(
-                    Offer(
-                        id = deterministicOfferId("bdog", "${site.id}|$ogTitle"),
-                        titleEn = ogTitle.take(120),
-                        merchant = site.name,
-                        descriptionEn = ogDesc.ifBlank { "Official live offers page for ${site.name}." }.take(900),
-                        discountLabel = badge,
-                        discountPercent = discountPct,
-                        category = site.defaultCategory.key,
-                        dealType = site.defaultDealType.key,
-                        bankName = if (site.sector.key == "BANK") site.name else "",
-                        city = site.city,
-                        termsEn = "• Official offer page metadata from ${site.domain}.\n• Tap Go to Official Website to view all active campaigns and deadlines.",
-                        promoCode = extractPromoCode(combined),
-                        sourceName = site.name,
-                        sourceUrl = site.offersUrl,
-                        sourceStatus = SourceStatus.FEED.key,
-                        bannerKey = defaultBannerForCategory(site.defaultCategory),
-                        imageUrl = pageOgImage,
-                        expiresAtMillis = deadline,
-                        featured = false,
-                        trending = false,
-                        active = true,
-                        createdBy = "bd_official_scan",
-                        createdAtMillis = now,
-                        updatedAtMillis = now
+                if (deadline == 0L || deadline >= now) {
+                    val discountPct = extractDiscountPercent(combined)
+                    val badge = extractDiscountBadge(combined) ?: "OFFICIAL OFFER"
+                    results.add(
+                        Offer(
+                            id = deterministicOfferId("bdog", "${site.id}|$ogTitle"),
+                            titleEn = ogTitle.take(120),
+                            merchant = site.name,
+                            descriptionEn = ogDesc.ifBlank { "Official live offers page for ${site.name}." }.take(900),
+                            discountLabel = badge,
+                            discountPercent = discountPct,
+                            category = site.defaultCategory.key,
+                            dealType = site.defaultDealType.key,
+                            bankName = if (site.sector.key == "BANK") site.name else extractBankHint(combined),
+                            city = site.city,
+                            eligibilityEn = extractEligibility(combined),
+                            termsEn = "• Official offer page metadata from ${site.domain}.\n• Tap Go to Official Website to view all active campaigns and deadlines.",
+                            promoCode = extractPromoCode(combined),
+                            sourceName = site.name,
+                            sourceUrl = site.offersUrl,
+                            sourceStatus = SourceStatus.FEED.key,
+                            approvalStatus = ApprovalStatus.APPROVED.key,
+                            bannerKey = defaultBannerForCategory(site.defaultCategory),
+                            imageUrl = pageOgImage,
+                            startDateMillis = startMillis,
+                            expiresAtMillis = deadline,
+                            featured = false,
+                            trending = false,
+                            active = true,
+                            createdBy = "bd_official_scan",
+                            createdAtMillis = now,
+                            updatedAtMillis = now
+                        )
                     )
-                )
+                }
             }
         }
 
@@ -302,8 +312,11 @@ class FeedCollectorService(
             val desc = stripHtml(obj.optString("description")).trim()
             val url = resolveHttpsUrl(site.offersUrl, obj.optString("url"))
             val img = obj.optString("image").let { resolveHttpsUrl(site.offersUrl, it) }.ifBlank { fallbackImg }
+            val startRaw = obj.optString("validFrom").ifBlank { obj.optString("startDate") }
+            val startMillis = parseDateMillis(startRaw) ?: extractStartDateMillis("$name $desc")
             val deadlineRaw = obj.optString("validThrough").ifBlank { obj.optString("endDate") }
             val deadline = parseDateMillis(deadlineRaw) ?: extractDeadlineMillis("$name $desc")
+            if (deadline > 0L && deadline < now) return
             val price = obj.optString("price").trim()
             val currency = obj.optString("priceCurrency").trim()
             val discountPct = extractDiscountPercent("$name $desc")
@@ -320,15 +333,18 @@ class FeedCollectorService(
                     discountPercent = discountPct,
                     category = site.defaultCategory.key,
                     dealType = site.defaultDealType.key,
-                    bankName = if (site.sector.key == "BANK") site.name else "",
+                    bankName = if (site.sector.key == "BANK") site.name else extractBankHint("$name $desc"),
                     city = site.city,
+                    eligibilityEn = extractEligibility("$name $desc"),
                     termsEn = "• Extracted from structured official data on ${site.domain}.\n• Confirm final price and deadline on the official website.",
                     promoCode = extractPromoCode("$name $desc"),
                     sourceName = site.name,
                     sourceUrl = url.take(500),
                     sourceStatus = SourceStatus.FEED.key,
+                    approvalStatus = ApprovalStatus.APPROVED.key,
                     bannerKey = defaultBannerForCategory(site.defaultCategory),
                     imageUrl = img.takeIf { ImageHelper.isSafeHttpsUrl(it) }.orEmpty(),
+                    startDateMillis = startMillis,
                     expiresAtMillis = deadline,
                     featured = discountPct >= 20L || out.isEmpty(),
                     trending = true,
@@ -771,19 +787,67 @@ class FeedCollectorService(
             .replace("&nbsp;", " ")
             .replace(Regex("\\s+"), " ")
 
+    private fun extractStartDateMillis(text: String): Long {
+        if (text.isBlank()) return 0L
+        val patterns = listOf(
+            Regex("""(?:valid\s+from|starts?\s+(?:from|on)?|from)\s+(\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4})""", RegexOption.IGNORE_CASE),
+            Regex("""(?:valid\s+from|starts?\s+(?:from|on)?|from)\s+([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})""", RegexOption.IGNORE_CASE),
+            Regex("""(?:valid\s+from|starts?\s+(?:from|on)?|from)\s+(\d{4}-\d{2}-\d{2})""", RegexOption.IGNORE_CASE)
+        )
+        for (regex in patterns) {
+            val raw = regex.find(text)?.groupValues?.get(1)?.replace(",", "")?.trim() ?: continue
+            val parsed = parseDateMillis(raw)
+            if (parsed != null && parsed > 0L) return parsed
+        }
+        return 0L
+    }
+
+    private fun extractEligibility(text: String): String {
+        val lower = text.lowercase()
+        return when {
+            lower.contains("credit card") && lower.contains("debit") -> "Credit & Debit Cardholders"
+            lower.contains("credit card") -> "Credit Cardholders"
+            lower.contains("debit card") -> "Debit Cardholders"
+            lower.contains("amex") || lower.contains("american express") -> "Amex Cardholders"
+            lower.contains("visa") && lower.contains("mastercard") -> "Visa & Mastercard Users"
+            lower.contains("visa") -> "Visa Cardholders"
+            lower.contains("mastercard") -> "Mastercard Holders"
+            lower.contains("bkash") -> "bKash App / Payment Users"
+            lower.contains("nagad") -> "Nagad App / Payment Users"
+            lower.contains("gpstar") || lower.contains("gp star") -> "Grameenphone GPStar Members"
+            lower.contains("student") -> "Students with Valid ID"
+            lower.contains("new user") || lower.contains("first order") -> "New Users / First Order"
+            lower.contains("app only") || lower.contains("app users") -> "Mobile App Users"
+            else -> ""
+        }
+    }
+
     private fun inferCategory(text: String, fallbackKey: String): OfferCategory {
         val lower = text.lowercase()
         return when {
+            lower.contains("hospital") || lower.contains("diagnostic") || lower.contains("health check") ||
+                lower.contains("clinic") || lower.contains("pathology") || lower.contains("medical") ->
+                OfferCategory.HEALTHCARE
+            lower.contains("cinema") || lower.contains("movie") || lower.contains("theme park") ||
+                lower.contains("water park") || lower.contains("concert") || lower.contains("amusement") ||
+                lower.contains("ticket") && (lower.contains("park") || lower.contains("cine")) ->
+                OfferCategory.ENTERTAINMENT
+            lower.contains("gb ") || lower.contains("data pack") || lower.contains("telecom") ||
+                lower.contains("recharge") || lower.contains("internet pack") || lower.contains("gpstar") ->
+                OfferCategory.TELECOM
+            lower.contains("grocery") || lower.contains("supermarket") || lower.contains("shwapno") ||
+                lower.contains("chaldal") || lower.contains("unimart") || lower.contains("meena bazar") ->
+                OfferCategory.GROCERY
             lower.contains("pizza") || lower.contains("burger") || lower.contains("coffee") ||
                 lower.contains("restaurant") || lower.contains("dining") || lower.contains("food") ||
-                lower.contains("buffet") || lower.contains("starbucks") || lower.contains("mcdonald") ->
+                lower.contains("buffet") || lower.contains("starbucks") || lower.contains("kfc") ->
                 OfferCategory.RESTAURANT
             lower.contains("flight") || lower.contains("hotel") || lower.contains("resort") ||
-                lower.contains("airline") || lower.contains("travel") || lower.contains("trip") ->
+                lower.contains("motel") || lower.contains("airline") || lower.contains("travel") || lower.contains("trip") ->
                 OfferCategory.TRAVEL
             lower.contains("shirt") || lower.contains("shoe") || lower.contains("sneaker") ||
                 lower.contains("jacket") || lower.contains("jeans") || lower.contains("fashion") ||
-                lower.contains("dress") || lower.contains("nike") || lower.contains("adidas") ->
+                lower.contains("dress") || lower.contains("aarong") || lower.contains("bata") || lower.contains("apex") ->
                 OfferCategory.FASHION
             lower.contains("credit card") || lower.contains("bank") || lower.contains("visa") ||
                 lower.contains("mastercard") || lower.contains("amex") ->
@@ -791,9 +855,9 @@ class FeedCollectorService(
             lower.contains("cashback") || lower.contains("cash back") || lower.contains("emi") ||
                 lower.contains("rebate") ->
                 OfferCategory.CASHBACK_EMI
-            lower.contains("amazon") || lower.contains("walmart") || lower.contains("best buy") ||
-                lower.contains("target") || lower.contains("tv") || lower.contains("laptop") ||
-                lower.contains("headphone") || lower.contains("ssd") ->
+            lower.contains("daraz") || lower.contains("amazon") || lower.contains("walmart") ||
+                lower.contains("tv") || lower.contains("laptop") || lower.contains("walton") ||
+                lower.contains("samsung") || lower.contains("singer") ->
                 OfferCategory.SHOPPING
             else -> OfferCategory.fromRaw(fallbackKey)
         }
@@ -822,7 +886,11 @@ class FeedCollectorService(
     }
 
     private fun extractBankHint(text: String): String {
-        val keywords = listOf("Visa", "Mastercard", "Amex", "BRAC Bank", "EBL", "City Bank", "SCB", "Chase", "Capital One", "Citi")
+        val keywords = listOf(
+            "BRAC Bank", "EBL", "Eastern Bank", "City Bank", "Amex", "American Express",
+            "Standard Chartered", "SCB", "DBBL", "Dutch-Bangla", "Prime Bank",
+            "MTB", "Mutual Trust", "UCB", "Visa", "Mastercard", "Chase", "Capital One", "Citi"
+        )
         return keywords.firstOrNull { text.contains(it, ignoreCase = true) }.orEmpty()
     }
 
@@ -905,9 +973,31 @@ class FeedCollectorService(
 
     private fun defaultBannerForCategory(category: OfferCategory): String = when (category) {
         OfferCategory.RESTAURANT -> "dining"
-        OfferCategory.BANKING, OfferCategory.CASHBACK_EMI -> "banking"
-        OfferCategory.TRAVEL -> "travel"
-        OfferCategory.SHOPPING, OfferCategory.FASHION, OfferCategory.ONLINE -> "shopping"
+        OfferCategory.BANKING, OfferCategory.CASHBACK_EMI, OfferCategory.TELECOM -> "banking"
+        OfferCategory.TRAVEL, OfferCategory.ENTERTAINMENT -> "travel"
+        OfferCategory.SHOPPING, OfferCategory.FASHION, OfferCategory.ONLINE,
+        OfferCategory.GROCERY, OfferCategory.HEALTHCARE -> "shopping"
+    }
+
+    private fun deduplicateOffers(items: List<Offer>): List<Offer> {
+        val now = System.currentTimeMillis()
+        val seen = linkedMapOf<String, Offer>()
+        for (offer in items) {
+            if (offer.expiresAtMillis in 1 until now) continue
+            val normKey = listOf(
+                offer.merchant.lowercase().trim(),
+                offer.titleEn.lowercase().replace(Regex("[^a-z0-9]"), "").take(64),
+                offer.sourceUrl.substringBefore("?").lowercase().trim()
+            ).joinToString("|")
+            val existing = seen[normKey]
+            if (existing == null ||
+                (offer.imageUrl.isNotBlank() && existing.imageUrl.isBlank()) ||
+                (offer.expiresAtMillis > 0L && existing.expiresAtMillis == 0L)
+            ) {
+                seen[normKey] = offer
+            }
+        }
+        return seen.values.toList()
     }
 
     private fun deterministicOfferId(prefix: String, key: String): String =

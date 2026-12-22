@@ -7,6 +7,7 @@ import com.example.data.local.OfferEntity
 import com.example.data.local.OfferWorldDao
 import com.example.data.local.ReadNotificationEntity
 import com.example.data.local.SavedOfferEntity
+import com.example.model.ApprovalStatus
 import com.example.model.Banner
 import com.example.model.FeedSource
 import com.example.model.NotificationItem
@@ -129,7 +130,6 @@ class OfferWorldRepository(
             require(offer.titleEn.trim().length in 2..120) { "English title must be 2-120 characters." }
             require(offer.merchant.trim().isNotEmpty()) { "Merchant name is required." }
             require(offer.discountLabel.trim().isNotEmpty()) { "Discount label is required." }
-            require(offer.expiresAtMillis > 0L) { "Expiry date is required." }
 
             val now = System.currentTimeMillis()
             val targetId = existingOfferId?.takeIf { it.isNotBlank() } ?: generateSafeId("offer")
@@ -140,6 +140,7 @@ class OfferWorldRepository(
 
             val parsedStatus = SourceStatus.fromRaw(offer.sourceStatus)
             val safeStatus = if (parsedStatus == SourceStatus.DEMO) SourceStatus.VERIFIED else parsedStatus
+            val approval = ApprovalStatus.fromRaw(offer.approvalStatus)
 
             val finalOffer = offer.copy(
                 id = targetId,
@@ -154,15 +155,23 @@ class OfferWorldRepository(
                 bankName = offer.bankName.trim().take(80),
                 city = offer.city.trim().ifBlank { "Nationwide" }.take(60),
                 area = offer.area.trim().take(80),
+                eligibilityEn = offer.eligibilityEn.trim().take(160),
+                eligibilityBn = offer.eligibilityBn.trim().take(200),
                 termsEn = offer.termsEn.trim().take(1500),
                 termsBn = offer.termsBn.trim().take(1800),
                 promoCode = offer.promoCode.trim().take(40),
                 sourceName = offer.sourceName.trim().ifBlank { "Offer World Admin" }.take(80),
                 sourceUrl = safeSourceUrl.take(500),
                 sourceStatus = safeStatus.key,
+                approvalStatus = approval.key,
                 bannerKey = offer.bannerKey.trim().take(40),
                 imageUrl = safeImage,
-                createdBy = "local_admin",
+                startDateMillis = offer.startDateMillis.coerceAtLeast(0L),
+                expiresAtMillis = offer.expiresAtMillis.coerceAtLeast(0L),
+                verifiedAtMillis = if (safeStatus == SourceStatus.VERIFIED) {
+                    if (offer.verifiedAtMillis > 0L) offer.verifiedAtMillis else now
+                } else 0L,
+                createdBy = offer.createdBy.ifBlank { "local_admin" },
                 createdAtMillis = if (offer.createdAtMillis > 0L) offer.createdAtMillis else now,
                 updatedAtMillis = now
             )
@@ -180,6 +189,55 @@ class OfferWorldRepository(
             dao.deleteOffer(offerId)
             dao.deleteSavedOffer(offerId)
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun approveAndVerifyOffer(offerId: String): Result<Unit> {
+        return try {
+            val now = System.currentTimeMillis()
+            dao.updateOfferApproval(
+                id = offerId,
+                approvalStatus = ApprovalStatus.APPROVED.key,
+                sourceStatus = SourceStatus.VERIFIED.key,
+                verifiedAt = now,
+                active = true,
+                nowMillis = now
+            )
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun rejectOffer(offerId: String): Result<Unit> {
+        return try {
+            val now = System.currentTimeMillis()
+            dao.updateOfferApproval(
+                id = offerId,
+                approvalStatus = ApprovalStatus.REJECTED.key,
+                sourceStatus = SourceStatus.FEED.key,
+                verifiedAt = 0L,
+                active = false,
+                nowMillis = now
+            )
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun cleanupExpiredOffers(): Result<Int> {
+        return try {
+            val removed = dao.deleteExpiredOffers(System.currentTimeMillis())
+            Result.success(removed)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

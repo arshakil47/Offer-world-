@@ -40,14 +40,18 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Refresh
@@ -95,10 +99,14 @@ import com.example.ui.theme.BrandBlueDeep
 import com.example.ui.theme.BrandYellow
 import com.example.ui.theme.CatBanking
 import com.example.ui.theme.CatCashback
+import com.example.ui.theme.CatEntertainment
 import com.example.ui.theme.CatFashion
+import com.example.ui.theme.CatGrocery
+import com.example.ui.theme.CatHealthcare
 import com.example.ui.theme.CatOnline
 import com.example.ui.theme.CatRestaurant
 import com.example.ui.theme.CatShopping
+import com.example.ui.theme.CatTelecom
 import com.example.ui.theme.CatTravel
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.DemoAmber
@@ -122,13 +130,17 @@ data class CategoryVisual(
 )
 
 fun categoryVisual(category: OfferCategory): CategoryVisual = when (category) {
-    OfferCategory.RESTAURANT -> CategoryVisual(Icons.Filled.Restaurant, CatRestaurant)
-    OfferCategory.SHOPPING -> CategoryVisual(Icons.Filled.ShoppingBag, CatShopping)
-    OfferCategory.FASHION -> CategoryVisual(Icons.Filled.Checkroom, CatFashion)
-    OfferCategory.TRAVEL -> CategoryVisual(Icons.Filled.FlightTakeoff, CatTravel)
-    OfferCategory.ONLINE -> CategoryVisual(Icons.Filled.ShoppingCart, CatOnline)
     OfferCategory.BANKING -> CategoryVisual(Icons.Filled.AccountBalance, CatBanking)
+    OfferCategory.HEALTHCARE -> CategoryVisual(Icons.Filled.LocalHospital, CatHealthcare)
+    OfferCategory.RESTAURANT -> CategoryVisual(Icons.Filled.Restaurant, CatRestaurant)
+    OfferCategory.GROCERY -> CategoryVisual(Icons.Filled.Storefront, CatGrocery)
+    OfferCategory.FASHION -> CategoryVisual(Icons.Filled.Checkroom, CatFashion)
+    OfferCategory.SHOPPING -> CategoryVisual(Icons.Filled.ShoppingBag, CatShopping)
+    OfferCategory.TRAVEL -> CategoryVisual(Icons.Filled.FlightTakeoff, CatTravel)
+    OfferCategory.ENTERTAINMENT -> CategoryVisual(Icons.Filled.Movie, CatEntertainment)
+    OfferCategory.ONLINE -> CategoryVisual(Icons.Filled.ShoppingCart, CatOnline)
     OfferCategory.CASHBACK_EMI -> CategoryVisual(Icons.Filled.Payments, CatCashback)
+    OfferCategory.TELECOM -> CategoryVisual(Icons.Filled.SignalCellularAlt, CatTelecom)
 }
 
 fun dealTypeIcon(dealType: DealType): ImageVector = when (dealType) {
@@ -143,13 +155,13 @@ fun dealTypeIcon(dealType: DealType): ImageVector = when (dealType) {
 fun bannerDrawableFor(bannerKey: String, category: String = ""): Int {
     return when (bannerKey.lowercase()) {
         "dining", "restaurant" -> R.drawable.img_banner_dining
-        "banking", "card", "emi" -> R.drawable.img_banner_banking
-        "travel", "flight" -> R.drawable.img_banner_travel
-        "shopping", "fashion", "online" -> R.drawable.img_banner_shopping
+        "banking", "card", "emi", "telecom" -> R.drawable.img_banner_banking
+        "travel", "flight", "entertainment", "park" -> R.drawable.img_banner_travel
+        "shopping", "fashion", "online", "grocery", "healthcare" -> R.drawable.img_banner_shopping
         else -> when (OfferCategory.fromRaw(category)) {
             OfferCategory.RESTAURANT -> R.drawable.img_banner_dining
-            OfferCategory.BANKING, OfferCategory.CASHBACK_EMI -> R.drawable.img_banner_banking
-            OfferCategory.TRAVEL -> R.drawable.img_banner_travel
+            OfferCategory.BANKING, OfferCategory.CASHBACK_EMI, OfferCategory.TELECOM -> R.drawable.img_banner_banking
+            OfferCategory.TRAVEL, OfferCategory.ENTERTAINMENT -> R.drawable.img_banner_travel
             else -> R.drawable.img_banner_shopping
         }
     }

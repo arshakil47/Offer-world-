@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
@@ -214,7 +216,7 @@ fun OfferDetailsScreen(
                 }
             }
 
-            if (offer.sourceStatusEnum() == SourceStatus.DEMO) {
+            if (offer.sourceStatusEnum() == SourceStatus.FEED) {
                 item {
                     Surface(
                         color = DemoAmberContainer,
@@ -223,12 +225,10 @@ fun OfferDetailsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
+                            .testTag("details_unverified_banner")
                     ) {
                         Text(
-                            text = if (strings.isBn)
-                                "ডেমো প্রিভিউ: এই অফারটি শুধুমাত্র প্রদর্শনের জন্য, সরাসরি ব্যবহারযোগ্য লাইভ অফার নয়।"
-                            else
-                                "DEMO PREVIEW: This offer is illustrative sample data and not a redeemable live promotion.",
+                            text = strings.unverifiedNotice,
                             style = MaterialTheme.typography.bodySmall,
                             color = DemoAmber,
                             fontWeight = FontWeight.SemiBold,
@@ -316,6 +316,13 @@ fun OfferDetailsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                        if (offer.startDateMillis > 0L) {
+                            DetailRow(
+                                icon = Icons.Filled.CalendarToday,
+                                label = strings.startDateLabel,
+                                value = formatExpiryDate(offer.startDateMillis)
+                            )
+                        }
                         DetailRow(
                             icon = Icons.Filled.Schedule,
                             label = strings.validUntil,
@@ -325,6 +332,14 @@ fun OfferDetailsScreen(
                                 strings.checkOfficialSite
                             }
                         )
+                        val eligibility = offer.localizedEligibility(strings.isBn)
+                        if (eligibility.isNotBlank()) {
+                            DetailRow(
+                                icon = Icons.Filled.Badge,
+                                label = strings.eligibilityLabel,
+                                value = eligibility
+                            )
+                        }
                         DetailRow(
                             icon = Icons.Filled.LocationOn,
                             label = strings.locationLabel,
@@ -340,7 +355,11 @@ fun OfferDetailsScreen(
                         DetailRow(
                             icon = Icons.Filled.VerifiedUser,
                             label = strings.sourceLabel,
-                            value = offer.sourceName
+                            value = if (offer.sourceStatusEnum() == SourceStatus.VERIFIED) {
+                                "${offer.sourceName} • ${strings.verifiedBadge}"
+                            } else {
+                                "${offer.sourceName} • ${strings.feedBadge}"
+                            }
                         )
                     }
                 }

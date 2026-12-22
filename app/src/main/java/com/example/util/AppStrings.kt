@@ -104,7 +104,17 @@ data class AppStrings(
     val officialSiteShort: String,
     val bdSourcesTitle: String,
     val bdSourcesSubtitle: String,
-    val scanAllBdSites: String
+    val scanAllBdSites: String,
+    val latestOffers: String,
+    val expiringSoonOffers: String,
+    val bankFilterTitle: String,
+    val startDateLabel: String,
+    val eligibilityLabel: String,
+    val sortLatest: String,
+    val unverifiedNotice: String,
+    val cleanExpired: String,
+    val approveVerify: String,
+    val rejectOffer: String
 )
 
 val EnglishStrings = AppStrings(
@@ -182,7 +192,7 @@ val EnglishStrings = AppStrings(
     demoSourceBanner = "",
     demoOnlyBadge = "DEMO",
     verifiedBadge = "VERIFIED",
-    feedBadge = "LIVE",
+    feedBadge = "UNVERIFIED LIVE",
     modeNearMe = "Near Me + Global",
     modeLocalOnly = "Local Only",
     modeAllOnline = "All Online",
@@ -195,9 +205,9 @@ val EnglishStrings = AppStrings(
     syncingLiveOffers = "Fetching live offers from websites...",
     refreshLive = "Refresh",
     syncAllLiveFeeds = "Sync All Live Websites Now",
-    liveSourcesLabel = "BD Banks • Aviation • Hotels • Resorts • Parks • Global Feeds",
+    liveSourcesLabel = "12 BD Industries • 65 Official Sites • Global Feeds",
     noLocalOffersTitle = "No local offers for this city yet",
-    noLocalOffersBody = "Switch to Near Me + Global, or open Bangladeshi Official Websites to browse banks, airlines, hotels, resorts & parks directly.",
+    noLocalOffersBody = "Switch to Near Me + Global, or open Bangladesh Official Websites to browse all 12 industries directly.",
     showNearMeOffers = "Show Near Me + Global",
     noLiveOffersYetTitle = "No live offers loaded yet",
     noLiveOffersYetBody = "Connect to the internet and tap Retry to fetch real offers from connected websites. Demo and fake offers are never shown.",
@@ -205,9 +215,19 @@ val EnglishStrings = AppStrings(
     checkOfficialSite = "Check Official Site",
     goToOfficialWebsite = "Go to Official Website",
     officialSiteShort = "Official Site",
-    bdSourcesTitle = "Bangladesh Official Websites",
-    bdSourcesSubtitle = "Banks, Airlines, Hotels, Resorts, Motels, Parks & Travel",
-    scanAllBdSites = "Scan All BD Sites"
+    bdSourcesTitle = "Bangladesh Official Websites (12 Sectors)",
+    bdSourcesSubtitle = "Banks, Hospitals, Dining, Malls, Fashion, Tech, Airlines, Resorts, Parks, Cinema, Travel & Telecom",
+    scanAllBdSites = "Scan All BD Sites",
+    latestOffers = "Latest Offers",
+    expiringSoonOffers = "Expiring Soon",
+    bankFilterTitle = "Filter by Bank / Card",
+    startDateLabel = "Start Date",
+    eligibilityLabel = "Eligibility",
+    sortLatest = "Latest",
+    unverifiedNotice = "UNVERIFIED LIVE IMPORT: Automatically collected from a public source. Confirm discount, eligibility & deadline on the Official Website before purchasing.",
+    cleanExpired = "Clean Expired",
+    approveVerify = "Approve & Verify",
+    rejectOffer = "Reject"
 )
 
 val BengaliStrings = AppStrings(
@@ -285,7 +305,7 @@ val BengaliStrings = AppStrings(
     demoSourceBanner = "",
     demoOnlyBadge = "ডেমো",
     verifiedBadge = "যাচাইকৃত",
-    feedBadge = "লাইভ",
+    feedBadge = "অযাচাইকৃত লাইভ",
     modeNearMe = "কাছাকাছি + গ্লোবাল",
     modeLocalOnly = "শুধু লোকাল",
     modeAllOnline = "সব অনলাইন",
@@ -298,9 +318,9 @@ val BengaliStrings = AppStrings(
     syncingLiveOffers = "বিভিন্ন ওয়েবসাইট থেকে লাইভ অফার সংগ্রহ করা হচ্ছে...",
     refreshLive = "রিফ্রেশ",
     syncAllLiveFeeds = "সব লাইভ ওয়েবসাইট এখন সিঙ্ক করুন",
-    liveSourcesLabel = "বাংলাদেশ ব্যাংক • এভিয়েশন • হোটেল • রিসোর্ট • পার্ক • গ্লোবাল",
+    liveSourcesLabel = "১২টি খাত • ৬৫টি বাংলাদেশি অফিসিয়াল সাইট • গ্লোবাল ফিড",
     noLocalOffersTitle = "এই শহরের জন্য এখনও লোকাল অফার নেই",
-    noLocalOffersBody = "'কাছাকাছি + গ্লোবাল' নির্বাচন করুন অথবা বাংলাদেশের অফিসিয়াল ওয়েবসাইট তালিকা থেকে ব্যাংক, এয়ারলাইনস, হোটেল ও পার্ক ভিজিট করুন।",
+    noLocalOffersBody = "'কাছাকাছি + গ্লোবাল' নির্বাচন করুন অথবা বাংলাদেশের ১২টি খাতের অফিসিয়াল ওয়েবসাইট তালিকা ভিজিট করুন।",
     showNearMeOffers = "কাছাকাছি + গ্লোবাল দেখুন",
     noLiveOffersYetTitle = "এখনও কোনো লাইভ অফার লোড হয়নি",
     noLiveOffersYetBody = "আসল ওয়েবসাইট থেকে অফার আনতে ইন্টারনেটে যুক্ত হয়ে Retry ট্যাপ করুন। কোনো ডেমো বা ফেক অফার দেখানো হয় না।",
@@ -308,9 +328,19 @@ val BengaliStrings = AppStrings(
     checkOfficialSite = "অফিসিয়াল সাইটে দেখুন",
     goToOfficialWebsite = "অফিসিয়াল ওয়েবসাইটে যান",
     officialSiteShort = "অফিসিয়াল সাইট",
-    bdSourcesTitle = "বাংলাদেশের অফিসিয়াল ওয়েবসাইট",
-    bdSourcesSubtitle = "ব্যাংক, এয়ারলাইনস, হোটেল, রিসোর্ট, মোটেল, পার্ক ও ট্রাভেল",
-    scanAllBdSites = "সব সাইট স্ক্যান করুন"
+    bdSourcesTitle = "বাংলাদেশের অফিসিয়াল ওয়েবসাইট (১২ খাত)",
+    bdSourcesSubtitle = "ব্যাংক, হাসপাতাল, রেস্টুরেন্ট, সুপারশপ, ফ্যাশন, এয়ারলাইনস, রিসোর্ট, পার্ক, সিনেমা, ট্রাভেল ও টেলিকম",
+    scanAllBdSites = "সব সাইট স্ক্যান করুন",
+    latestOffers = "সর্বশেষ অফার",
+    expiringSoonOffers = "শীঘ্রই শেষ হচ্ছে",
+    bankFilterTitle = "ব্যাংক / কার্ড দিয়ে ফিল্টার",
+    startDateLabel = "শুরুর তারিখ",
+    eligibilityLabel = "যোগ্যতা",
+    sortLatest = "সর্বশেষ",
+    unverifiedNotice = "অযাচাইকৃত লাইভ অফার: পাবলিক ওয়েবসাইট থেকে স্বয়ংক্রিয়ভাবে সংগৃহীত। ব্যবহারের আগে অফিসিয়াল ওয়েবসাইটে ছাড়, যোগ্যতা ও মেয়াদ নিশ্চিত করুন।",
+    cleanExpired = "মেয়াদোত্তীর্ণ মুছুন",
+    approveVerify = "অনুমোদন ও যাচাই",
+    rejectOffer = "বাতিল"
 )
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }

@@ -31,6 +31,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
@@ -71,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.model.ApprovalStatus
 import com.example.model.DealType
 import com.example.model.FeedSource
 import com.example.model.Offer
@@ -94,8 +98,13 @@ fun AdminDashboardScreen(
     busyAction: Boolean,
     syncingLiveOffers: Boolean,
     lastSyncError: String?,
+    expiredCount: Int = 0,
+    duplicateCount: Int = 0,
     onBack: () -> Unit,
     onSyncAllLive: () -> Unit,
+    onCleanupExpired: () -> Unit = {},
+    onApproveOffer: (String) -> Unit = {},
+    onRejectOffer: (String) -> Unit = {},
     onSaveOffer: (Offer, String?, Uri?, () -> Unit) -> Unit,
     onDeleteOffer: (String) -> Unit,
     onBroadcastNotification: (String, String, String, String, SourceStatus, () -> Unit) -> Unit,
@@ -134,12 +143,23 @@ fun AdminDashboardScreen(
     }
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var offerFilterMode by remember { mutableIntStateOf(0) } // 0=All, 1=Review Queue, 2=Expired
     var editingOffer by remember { mutableStateOf<Offer?>(null) }
     var showOfferDialog by remember { mutableStateOf(false) }
     var pendingDeleteOffer by remember { mutableStateOf<Offer?>(null) }
     var showAddFeedDialog by remember { mutableStateOf(false) }
 
     val offers = (offersState as? UiState.Success)?.data.orEmpty()
+    val filteredAdminOffers = remember(offers, offerFilterMode) {
+        when (offerFilterMode) {
+            1 -> offers.filter {
+                it.approvalStatus == ApprovalStatus.PENDING.key ||
+                    it.sourceStatus == SourceStatus.FEED.key
+            }
+            2 -> offers.filter { it.expired() }
+            else -> offers
+        }
+    }
 
     if (showOfferDialog) {
         OfferEditorDialog(
@@ -244,10 +264,10 @@ fun AdminDashboardScreen(
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        AdminStatTile("Total", offers.size.toString(), Modifier.weight(1f))
-                        AdminStatTile("Active", offers.count { it.active && !it.expired() }.toString(), Modifier.weight(1f))
-                        AdminStatTile("Live Feed", offers.count { it.sourceStatus == SourceStatus.FEED.key }.toString(), Modifier.weight(1f))
-                        AdminStatTile("Websites", feedSources.size.toString(), Modifier.weight(1f))
+                        AdminStatTile("Active", offers.count { it.active && !it.expired() && it.approvalStatus == ApprovalStatus.APPROVED.key }.toString(), Modifier.weight(1f))
+                        AdminStatTile("Unverified", offers.count { it.sourceStatus == SourceStatus.FEED.key }.toString(), Modifier.weight(1f))
+                        AdminStatTile("Expired", expiredCount.toString(), Modifier.weight(1f))
+                        AdminStatTile("Dupes", duplicateCount.toString(), Modifier.weight(1f))
                     }
 
                     TabRow(selectedTabIndex = selectedTab) {
@@ -277,15 +297,53 @@ fun AdminDashboardScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
-                            Button(
-                                onClick = onSyncAllLive,
-                                enabled = !busyAction && !syncingLiveOffers,
-                                modifier = Modifier.fillMaxWidth().testTag("sync_all_live_button"),
-                                shape = RoundedCornerShape(14.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(if (syncingLiveOffers) strings.syncingLiveOffers else strings.syncAllLiveFeeds)
+                                Button(
+                                    onClick = onSyncAllLive,
+                                    enabled = !busyAction && !syncingLiveOffers,
+                                    modifier = Modifier.weight(1.3f).testTag("sync_all_live_button"),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (syncingLiveOffers) "Syncing..." else "Sync All Live", maxLines = 1)
+                                }
+                                OutlinedButton(
+                                    onClick = onCleanupExpired,
+                                    enabled = !busyAction && expiredCount > 0,
+                                    modifier = Modifier.weight(1f).testTag("admin_clean_expired_button"),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(Icons.Filled.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("${strings.cleanExpired} ($expiredCount)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = offerFilterMode == 0,
+                                    onClick = { offerFilterMode = 0 },
+                                    label = { Text("All (${offers.size})") }
+                                )
+                                FilterChip(
+                                    selected = offerFilterMode == 1,
+                                    onClick = { offerFilterMode = 1 },
+                                    label = {
+                                        Text(
+                                            "Review (${offers.count { it.approvalStatus == ApprovalStatus.PENDING.key || it.sourceStatus == SourceStatus.FEED.key }})"
+                                        )
+                                    }
+                                )
+                                FilterChip(
+                                    selected = offerFilterMode == 2,
+                                    onClick = { offerFilterMode = 2 },
+                                    label = { Text("Expired ($expiredCount)") }
+                                )
                             }
                         }
                         if (!lastSyncError.isNullOrBlank()) {
@@ -304,60 +362,92 @@ fun AdminDashboardScreen(
                                 }
                             }
                         }
-                        if (offers.isEmpty()) {
+                        if (filteredAdminOffers.isEmpty()) {
                             item {
                                 EmptyStateView(
                                     icon = Icons.Filled.RssFeed,
                                     title = strings.noLiveOffersYetTitle,
-                                    subtitle = "Tap \"${strings.syncAllLiveFeeds}\" to pull real offers from connected websites, or tap + to add a verified local offer."
+                                    subtitle = "Tap \"Sync All Live\" to pull real offers from connected websites, or tap + to add a verified local offer."
                                 )
                             }
                         } else {
-                            items(offers, key = { it.id }) { offer ->
+                            items(filteredAdminOffers, key = { it.id }) { offer ->
                                 Card(
                                     shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                                 ) {
-                                    Row(
+                                    Column(
                                         modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                SourceStatusChip(offer.sourceStatusEnum())
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    SourceStatusChip(offer.sourceStatusEnum())
+                                                    Text(
+                                                        text = offer.discountLabel,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
                                                 Text(
-                                                    text = offer.discountLabel,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    offer.titleEn,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    "${offer.merchant} • ${offer.city} • ${if (offer.expiresAtMillis > 0L) "Exp ${formatExpiryDate(offer.expiresAtMillis)}" else "No expiry"}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1
                                                 )
                                             }
-                                            Text(
-                                                offer.titleEn,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                "${offer.merchant} • ${offer.city} • Exp ${formatExpiryDate(offer.expiresAtMillis)}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1
-                                            )
+                                            IconButton(onClick = {
+                                                editingOffer = offer
+                                                showOfferDialog = true
+                                            }) {
+                                                Icon(Icons.Filled.Edit, contentDescription = strings.editOffer)
+                                            }
+                                            IconButton(onClick = { pendingDeleteOffer = offer }) {
+                                                Icon(Icons.Filled.Delete, contentDescription = strings.deleteOffer, tint = MaterialTheme.colorScheme.error)
+                                            }
                                         }
-                                        IconButton(onClick = {
-                                            editingOffer = offer
-                                            showOfferDialog = true
-                                        }) {
-                                            Icon(Icons.Filled.Edit, contentDescription = strings.editOffer)
-                                        }
-                                        IconButton(onClick = { pendingDeleteOffer = offer }) {
-                                            Icon(Icons.Filled.Delete, contentDescription = strings.deleteOffer, tint = MaterialTheme.colorScheme.error)
+                                        if (offer.sourceStatus != SourceStatus.VERIFIED.key || offer.approvalStatus != ApprovalStatus.APPROVED.key) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Button(
+                                                    onClick = { onApproveOffer(offer.id) },
+                                                    enabled = !busyAction,
+                                                    modifier = Modifier.weight(1f),
+                                                    shape = RoundedCornerShape(10.dp)
+                                                ) {
+                                                    Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text(strings.approveVerify, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                }
+                                                OutlinedButton(
+                                                    onClick = { onRejectOffer(offer.id) },
+                                                    enabled = !busyAction,
+                                                    modifier = Modifier.weight(0.7f),
+                                                    shape = RoundedCornerShape(10.dp)
+                                                ) {
+                                                    Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text(strings.rejectOffer, maxLines = 1)
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -595,6 +685,7 @@ private fun OfferEditorDialog(
     var discountPercent by remember { mutableStateOf(initial?.discountPercent?.toString() ?: "20") }
     var descriptionEn by remember { mutableStateOf(initial?.descriptionEn.orEmpty()) }
     var bankName by remember { mutableStateOf(initial?.bankName.orEmpty()) }
+    var eligibilityEn by remember { mutableStateOf(initial?.eligibilityEn.orEmpty()) }
     var city by remember { mutableStateOf(initial?.city ?: "Nationwide") }
     var area by remember { mutableStateOf(initial?.area.orEmpty()) }
     var termsEn by remember { mutableStateOf(initial?.termsEn.orEmpty()) }
@@ -611,8 +702,14 @@ private fun OfferEditorDialog(
         )
     }
     var bannerKey by remember { mutableStateOf(initial?.bannerKey ?: "shopping") }
+    var startDateMillis by remember {
+        mutableLongStateOf(initial?.startDateMillis ?: System.currentTimeMillis())
+    }
     var expiresAtMillis by remember {
-        mutableLongStateOf(initial?.expiresAtMillis ?: (System.currentTimeMillis() + 14L * 86_400_000L))
+        mutableLongStateOf(
+            initial?.expiresAtMillis?.takeIf { it > 0L }
+                ?: (System.currentTimeMillis() + 14L * 86_400_000L)
+        )
     }
     var featured by remember { mutableStateOf(initial?.featured ?: true) }
     var trending by remember { mutableStateOf(initial?.trending ?: true) }
@@ -675,11 +772,34 @@ private fun OfferEditorDialog(
                 OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("City*") }, singleLine = true)
                 OutlinedTextField(value = area, onValueChange = { area = it }, label = { Text("Area / Branch") }, singleLine = true)
                 OutlinedTextField(value = bankName, onValueChange = { bankName = it }, label = { Text("Bank / Card Name") }, singleLine = true)
+                OutlinedTextField(value = eligibilityEn, onValueChange = { eligibilityEn = it }, label = { Text("Eligibility (e.g. All Visa Cards, Students)") }, singleLine = true)
                 OutlinedTextField(value = promoCode, onValueChange = { promoCode = it }, label = { Text("Promo Code") }, singleLine = true)
                 OutlinedTextField(value = descriptionEn, onValueChange = { descriptionEn = it }, label = { Text("Description") }, minLines = 2)
                 OutlinedTextField(value = termsEn, onValueChange = { termsEn = it }, label = { Text("Terms & Conditions") }, minLines = 2)
                 OutlinedTextField(value = sourceName, onValueChange = { sourceName = it }, label = { Text("Source Name") }, singleLine = true)
                 OutlinedTextField(value = sourceUrl, onValueChange = { sourceUrl = it }, label = { Text("Official HTTPS Link") }, singleLine = true)
+
+                // Start Date Picker
+                OutlinedButton(
+                    onClick = {
+                        val cal = Calendar.getInstance().apply { timeInMillis = startDateMillis }
+                        DatePickerDialog(
+                            context,
+                            { _, y, m, d ->
+                                val picked = Calendar.getInstance().apply { set(y, m, d, 0, 0, 0) }
+                                startDateMillis = picked.timeInMillis
+                            },
+                            cal.get(Calendar.YEAR),
+                            cal.get(Calendar.MONTH),
+                            cal.get(Calendar.DAY_OF_MONTH)
+                        ).show()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Start: ${formatExpiryDate(startDateMillis)}")
+                }
 
                 // Expiry Date Picker
                 OutlinedButton(
@@ -750,13 +870,16 @@ private fun OfferEditorDialog(
                         bankName = bankName,
                         city = city,
                         area = area,
+                        eligibilityEn = eligibilityEn,
                         termsEn = termsEn,
                         promoCode = promoCode,
                         sourceName = sourceName,
                         sourceUrl = sourceUrl,
                         sourceStatus = sourceStatus.key,
+                        approvalStatus = ApprovalStatus.APPROVED.key,
                         bannerKey = bannerKey,
                         imageUrl = initial?.imageUrl.orEmpty(),
+                        startDateMillis = startDateMillis,
                         expiresAtMillis = expiresAtMillis,
                         featured = featured,
                         trending = trending,
