@@ -1,0 +1,166 @@
+package com.example.model
+
+enum class OfferCategory(
+    val key: String,
+    val labelEn: String,
+    val labelBn: String
+) {
+    RESTAURANT("RESTAURANT", "Restaurant", "রেস্টুরেন্ট"),
+    SHOPPING("SHOPPING", "Shopping", "শপিং"),
+    FASHION("FASHION", "Fashion", "ফ্যাশন"),
+    TRAVEL("TRAVEL", "Travel", "ট্রাভেল"),
+    ONLINE("ONLINE", "Online Deals", "অনলাইন ডিলস"),
+    BANKING("BANKING", "Bank & Card", "ব্যাংক ও কার্ড"),
+    CASHBACK_EMI("CASHBACK_EMI", "Cashback & EMI", "ক্যাশব্যাক ও ইএমআই");
+
+    companion object {
+        fun fromRaw(raw: String?): OfferCategory =
+            entries.firstOrNull { it.key == raw } ?: SHOPPING
+    }
+}
+
+enum class DealType(
+    val key: String,
+    val labelEn: String,
+    val labelBn: String
+) {
+    B1G1("B1G1", "Buy 1 Get 1", "বাই ১ গেট ১"),
+    BANK_CARD("BANK_CARD", "Bank & Card", "ব্যাংক ও কার্ড"),
+    CASHBACK("CASHBACK", "Cashback", "ক্যাশব্যাক"),
+    EMI("EMI", "EMI", "ইএমআই"),
+    DISCOUNT("DISCOUNT", "Discount", "ডিসকাউন্ট"),
+    ONLINE_DEAL("ONLINE_DEAL", "Online Deal", "অনলাইন ডিল");
+
+    companion object {
+        fun fromRaw(raw: String?): DealType =
+            entries.firstOrNull { it.key == raw } ?: DISCOUNT
+    }
+}
+
+enum class SourceStatus(
+    val key: String,
+    val labelEn: String,
+    val labelBn: String
+) {
+    DEMO("DEMO", "Demo Data", "ডেমো ডেটা"),
+    FEED("FEED", "Feed Import", "ফিড ইমপোর্ট"),
+    VERIFIED("VERIFIED", "Verified", "যাচাইকৃত");
+
+    companion object {
+        fun fromRaw(raw: String?): SourceStatus =
+            entries.firstOrNull { it.key == raw } ?: FEED
+    }
+}
+
+data class Offer(
+    val id: String = "",
+    val titleEn: String = "",
+    val titleBn: String = "",
+    val merchant: String = "",
+    val descriptionEn: String = "",
+    val descriptionBn: String = "",
+    val discountLabel: String = "",
+    val discountPercent: Long = 0L,
+    val category: String = OfferCategory.SHOPPING.key,
+    val dealType: String = DealType.DISCOUNT.key,
+    val bankName: String = "",
+    val city: String = "Nationwide",
+    val area: String = "",
+    val termsEn: String = "",
+    val termsBn: String = "",
+    val promoCode: String = "",
+    val sourceName: String = "Offer World Live Feed",
+    val sourceUrl: String = "",
+    val sourceStatus: String = SourceStatus.FEED.key,
+    val bannerKey: String = "",
+    val imageUrl: String = "",
+    val expiresAtMillis: Long = 0L,
+    val featured: Boolean = false,
+    val trending: Boolean = false,
+    val active: Boolean = true,
+    val createdBy: String = "local",
+    val createdAtMillis: Long = 0L,
+    val updatedAtMillis: Long = 0L
+) {
+    fun localizedTitle(isBn: Boolean): String = if (isBn && titleBn.isNotBlank()) titleBn else titleEn
+    fun localizedDescription(isBn: Boolean): String =
+        if (isBn && descriptionBn.isNotBlank()) descriptionBn else descriptionEn
+    fun localizedTerms(isBn: Boolean): String =
+        if (isBn && termsBn.isNotBlank()) termsBn else termsEn
+    fun categoryEnum(): OfferCategory = OfferCategory.fromRaw(category)
+    fun dealTypeEnum(): DealType = DealType.fromRaw(dealType)
+    fun sourceStatusEnum(): SourceStatus = SourceStatus.fromRaw(sourceStatus)
+    fun expired(): Boolean = expiresAtMillis > 0L && expiresAtMillis < System.currentTimeMillis()
+}
+
+data class Banner(
+    val id: String = "",
+    val titleEn: String = "",
+    val titleBn: String = "",
+    val subtitleEn: String = "",
+    val subtitleBn: String = "",
+    val badgeText: String = "",
+    val bannerKey: String = "banking",
+    val imageUrl: String = "",
+    val targetOfferId: String = "",
+    val targetCategory: String = "",
+    val sourceUrl: String = "",
+    val expiresAtMillis: Long = 0L,
+    val sortOrder: Long = 0L,
+    val active: Boolean = true,
+    val sourceStatus: String = SourceStatus.FEED.key,
+    val createdAtMillis: Long = 0L
+) {
+    fun localizedTitle(isBn: Boolean): String = if (isBn && titleBn.isNotBlank()) titleBn else titleEn
+    fun localizedSubtitle(isBn: Boolean): String =
+        if (isBn && subtitleBn.isNotBlank()) subtitleBn else subtitleEn
+    fun sourceStatusEnum(): SourceStatus = SourceStatus.fromRaw(sourceStatus)
+}
+
+data class NotificationItem(
+    val id: String = "",
+    val titleEn: String = "",
+    val titleBn: String = "",
+    val bodyEn: String = "",
+    val bodyBn: String = "",
+    val offerId: String = "",
+    val category: String = "",
+    val sourceStatus: String = SourceStatus.FEED.key,
+    val createdAtMillis: Long = 0L
+) {
+    fun localizedTitle(isBn: Boolean): String = if (isBn && titleBn.isNotBlank()) titleBn else titleEn
+    fun localizedBody(isBn: Boolean): String = if (isBn && bodyBn.isNotBlank()) bodyBn else bodyEn
+    fun sourceStatusEnum(): SourceStatus = SourceStatus.fromRaw(sourceStatus)
+}
+
+data class SavedOffer(
+    val offerId: String = "",
+    val titleEn: String = "",
+    val titleBn: String = "",
+    val merchant: String = "",
+    val discountLabel: String = "",
+    val category: String = OfferCategory.SHOPPING.key,
+    val sourceStatus: String = SourceStatus.FEED.key,
+    val savedAtMillis: Long = 0L
+) {
+    fun localizedTitle(isBn: Boolean): String = if (isBn && titleBn.isNotBlank()) titleBn else titleEn
+    fun categoryEnum(): OfferCategory = OfferCategory.fromRaw(category)
+    fun sourceStatusEnum(): SourceStatus = SourceStatus.fromRaw(sourceStatus)
+}
+
+data class FeedSource(
+    val id: String = "",
+    val name: String = "",
+    val url: String = "",
+    val format: String = "RSS",
+    val defaultCategory: String = OfferCategory.ONLINE.key,
+    val enabled: Boolean = true,
+    val lastSyncedAtMillis: Long = 0L,
+    val lastCount: Long = 0L
+)
+
+sealed interface UiState<out T> {
+    data object Loading : UiState<Nothing>
+    data class Success<T>(val data: T) : UiState<T>
+    data class Error(val message: String) : UiState<Nothing>
+}
