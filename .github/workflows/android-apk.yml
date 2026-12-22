@@ -107,17 +107,45 @@ jobs:
           fi
           ls -la debug.keystore
 
-      - name: Ensure Gradle wrapper is executable
+      - name: Prepare Gradle (use wrapper or download Gradle)
         shell: bash
-        run: chmod +x ./gradlew
+        run: |
+          set -euo pipefail
+          if [ -f ./gradlew ] && [ -f ./gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x ./gradlew
+            echo "GRADLE_CMD=./gradlew" >> "$GITHUB_ENV"
+            echo "Using repository Gradle wrapper (./gradlew)."
+          else
+            GRADLE_VERSION="9.3.1"
+            if [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+              PARSED="$(grep '^distributionUrl=' gradle/wrapper/gradle-wrapper.properties | tr -d '\r' | sed -E 's/.*gradle-([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/' || true)"
+              if [ -n "$PARSED" ]; then
+                GRADLE_VERSION="$PARSED"
+              fi
+            fi
+            echo "Gradle wrapper missing in checkout; downloading Gradle ${GRADLE_VERSION}..."
+            GRADLE_ZIP="/tmp/gradle-${GRADLE_VERSION}-bin.zip"
+            GRADLE_DIR="/tmp/gradle-${GRADLE_VERSION}"
+            rm -rf "$GRADLE_DIR" "$GRADLE_ZIP"
+            curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o "$GRADLE_ZIP"
+            unzip -q "$GRADLE_ZIP" -d "$GRADLE_DIR"
+            rm -f "$GRADLE_ZIP"
+            GRADLE_BIN="$GRADLE_DIR/gradle-${GRADLE_VERSION}/bin/gradle"
+            chmod +x "$GRADLE_BIN"
+            echo "GRADLE_CMD=${GRADLE_BIN}" >> "$GITHUB_ENV"
+            echo "Using downloaded Gradle: ${GRADLE_BIN}"
+            "$GRADLE_BIN" --version
+          fi
 
       - name: Run unit tests
         shell: bash
-        run: ./gradlew :app:testDebugUnitTest --stacktrace --no-daemon
+        run: |
+          "$GRADLE_CMD" :app:testDebugUnitTest --stacktrace --no-daemon
 
       - name: Build Debug APK
         shell: bash
-        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+        run: |
+          "$GRADLE_CMD" :app:assembleDebug --stacktrace --no-daemon
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v6
@@ -151,7 +179,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-          ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace --no-daemon
+          "$GRADLE_CMD" :app:assembleRelease :app:bundleRelease --stacktrace --no-daemon
           rm -f my-upload-key.jks
 
       - name: Upload Release APK & AAB artifacts
