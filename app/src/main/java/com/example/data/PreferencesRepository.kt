@@ -18,7 +18,9 @@ data class UserPrefs(
     val detectedArea: String = "",
     val locationMode: String = "NEAR_ME",
     val notificationsEnabled: Boolean = true,
-    val lastSyncMillis: Long = 0L
+    val lastSyncMillis: Long = 0L,
+    val metaGraphToken: String = "",
+    val socialPageIds: String = ""
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -29,6 +31,8 @@ class PreferencesRepository(private val context: Context) {
     private val keyLocationMode = stringPreferencesKey("location_filter_mode")
     private val keyNotifications = booleanPreferencesKey("notifications_enabled")
     private val keyLastSync = longPreferencesKey("last_live_sync_millis")
+    private val keyMetaToken = stringPreferencesKey("meta_graph_token")
+    private val keySocialPageIds = stringPreferencesKey("social_page_ids")
 
     val prefsFlow: Flow<UserPrefs> = context.offerWorldPrefs.data.map { prefs ->
         UserPrefs(
@@ -38,7 +42,9 @@ class PreferencesRepository(private val context: Context) {
             detectedArea = prefs[keyArea].orEmpty(),
             locationMode = prefs[keyLocationMode] ?: "NEAR_ME",
             notificationsEnabled = prefs[keyNotifications] ?: true,
-            lastSyncMillis = prefs[keyLastSync] ?: 0L
+            lastSyncMillis = prefs[keyLastSync] ?: 0L,
+            metaGraphToken = prefs[keyMetaToken].orEmpty(),
+            socialPageIds = prefs[keySocialPageIds].orEmpty()
         )
     }
 
@@ -70,5 +76,12 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setNotificationsEnabled(enabled: Boolean) {
         context.offerWorldPrefs.edit { it[keyNotifications] = enabled }
+    }
+
+    suspend fun saveSocialApiConfig(token: String, pageIds: String) {
+        context.offerWorldPrefs.edit {
+            it[keyMetaToken] = token.trim().take(512)
+            it[keySocialPageIds] = pageIds.trim().take(512)
+        }
     }
 }

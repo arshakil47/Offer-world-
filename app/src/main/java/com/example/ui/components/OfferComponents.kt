@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -81,6 +84,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -93,6 +97,7 @@ import com.example.model.Banner
 import com.example.model.DealType
 import com.example.model.Offer
 import com.example.model.OfferCategory
+import com.example.model.SourcePlatform
 import com.example.model.SourceStatus
 import com.example.ui.theme.BrandBlue
 import com.example.ui.theme.BrandBlueDeep
@@ -295,6 +300,50 @@ fun SourceStatusChip(status: SourceStatus, modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.Bold
             )
         }
+    }
+}
+
+@Composable
+fun SourcePlatformChip(platform: SourcePlatform, modifier: Modifier = Modifier) {
+    val strings = LocalAppStrings.current
+    val (bg, fg) = when (platform) {
+        SourcePlatform.FACEBOOK -> Color(0xFFE7F0FD) to Color(0xFF1877F2)
+        SourcePlatform.INSTAGRAM -> Color(0xFFFCE8F1) to Color(0xFFC13584)
+        SourcePlatform.FOOD_DELIVERY -> Color(0xFFFFEBEE) to Color(0xFFD81B60)
+        SourcePlatform.MFS_BANK -> Color(0xFFE0F2F1) to Color(0xFF00695C)
+        SourcePlatform.COUPON_SITE -> Color(0xFFFFF3E0) to Color(0xFFE65100)
+        SourcePlatform.ADMIN_MANUAL -> Color(0xFFECEFF1) to Color(0xFF455A64)
+        SourcePlatform.WEBSITE -> Color(0xFFE8F1FD) to BrandBlueDeep
+    }
+    Surface(
+        modifier = modifier,
+        color = bg,
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        Text(
+            text = if (strings.isBn) platform.labelBn else platform.labelEn,
+            style = MaterialTheme.typography.labelSmall,
+            color = fg,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+        )
+    }
+}
+
+fun formatVerifiedOrFetched(offer: Offer, isBn: Boolean): String {
+    val verifiedAt = offer.verifiedAtMillis
+    val updatedAt = offer.updatedAtMillis.coerceAtLeast(offer.createdAtMillis)
+    return when {
+        verifiedAt > 0L -> {
+            val d = formatExpiryDate(verifiedAt)
+            if (isBn) "যাচাইকৃত: $d" else "Verified: $d"
+        }
+        updatedAt > 0L -> {
+            val d = formatExpiryDate(updatedAt)
+            if (isBn) "সংগৃহীত: $d" else "Fetched: $d"
+        }
+        else -> if (isBn) "অযাচাইকৃত" else "Not verified"
     }
 }
 
@@ -678,9 +727,16 @@ fun OfferCard(
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val strings = LocalAppStrings.current
     val cat = offer.categoryEnum()
     val visual = categoryVisual(cat)
+    val safeSourceUrl = offer.sourceUrl.takeIf { ImageHelper.isSafeHttpsUrl(it) }
+    val locationText = when {
+        offer.branches.isNotBlank() -> "${offer.city} • ${offer.branches}"
+        offer.area.isNotBlank() -> "${offer.city}, ${offer.area}"
+        else -> offer.city
+    }
 
     Card(
         modifier = modifier
@@ -760,17 +816,7 @@ fun OfferCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     SourceStatusChip(offer.sourceStatusEnum())
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.58f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            text = if (strings.isBn) offer.dealTypeEnum().labelBn else offer.dealTypeEnum().labelEn,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
+                    SourcePlatformChip(offer.sourcePlatformEnum())
                 }
             }
 
@@ -817,36 +863,95 @@ fun OfferCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
+                if (offer.promoCode.isNotBlank()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "${strings.promoCodeTitle}: ${offer.promoCode}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = locationText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Text(
+                        text = "${offer.sourceName} • ${formatVerifiedOrFetched(offer, strings.isBn)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
-                    ) {
+                    )
+                    if (safeSourceUrl != null) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .clickable {
+                                    try {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeSourceUrl)))
+                                    } catch (_: Exception) {
+                                        Toast.makeText(context, "Unable to open link", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = if (strings.isBn) "লিংক" else "Link",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                    contentDescription = strings.originalLinkLabel,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
+                        }
+                    } else {
                         Icon(
-                            imageVector = Icons.Filled.LocationOn,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = "${offer.city} • ${offer.sourceName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
                 }
             }
         }

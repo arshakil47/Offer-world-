@@ -14,6 +14,7 @@ import com.example.model.NotificationItem
 import com.example.model.Offer
 import com.example.model.OfferCategory
 import com.example.model.SavedOffer
+import com.example.model.SourcePlatform
 import com.example.model.SourceStatus
 import com.example.util.ImageHelper
 import kotlinx.coroutines.CancellationException
@@ -155,6 +156,7 @@ class OfferWorldRepository(
                 bankName = offer.bankName.trim().take(80),
                 city = offer.city.trim().ifBlank { "Nationwide" }.take(60),
                 area = offer.area.trim().take(80),
+                branches = offer.branches.trim().take(200),
                 eligibilityEn = offer.eligibilityEn.trim().take(160),
                 eligibilityBn = offer.eligibilityBn.trim().take(200),
                 termsEn = offer.termsEn.trim().take(1500),
@@ -162,6 +164,9 @@ class OfferWorldRepository(
                 promoCode = offer.promoCode.trim().take(40),
                 sourceName = offer.sourceName.trim().ifBlank { "Offer World Admin" }.take(80),
                 sourceUrl = safeSourceUrl.take(500),
+                sourcePlatform = offer.sourcePlatform.ifBlank {
+                    SourcePlatform.fromUrl(safeSourceUrl).key
+                },
                 sourceStatus = safeStatus.key,
                 approvalStatus = approval.key,
                 bannerKey = offer.bannerKey.trim().take(40),
@@ -381,6 +386,29 @@ class OfferWorldRepository(
             prefsRepository.setLastSyncMillis(now)
         }
         return scanResult
+    }
+
+    suspend fun syncAuthorizedSocialPages(
+        collector: FeedCollectorService,
+        accessToken: String,
+        pageIdsRaw: String
+    ): MetaGraphScanResult {
+        val result = collector.fetchFromAuthorizedMetaGraph(accessToken, pageIdsRaw)
+        val now = System.currentTimeMillis()
+        if (result.offers.isNotEmpty()) {
+            val entities = result.offers.map { offer ->
+                OfferEntity.fromDomain(
+                    offer.copy(
+                        sourceStatus = SourceStatus.FEED.key,
+                        sourcePlatform = SourcePlatform.FACEBOOK.key
+                    ),
+                    now
+                )
+            }
+            dao.upsertOffers(entities)
+            prefsRepository.setLastSyncMillis(now)
+        }
+        return result
     }
 
     suspend fun syncFeedSource(source: FeedSource, collector: FeedCollectorService): Result<Int> {

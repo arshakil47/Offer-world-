@@ -114,7 +114,17 @@ data class AppStrings(
     val unverifiedNotice: String,
     val cleanExpired: String,
     val approveVerify: String,
-    val rejectOffer: String
+    val rejectOffer: String,
+    val facebookDeals: String,
+    val websiteDeals: String,
+    val mallDiscounts: String,
+    val restaurantsFilter: String,
+    val shoppingFilter: String,
+    val branchesLabel: String,
+    val sourcePlatformLabel: String,
+    val lastVerifiedLabel: String,
+    val originalLinkLabel: String,
+    val socialCollectorTitle: String
 )
 
 val EnglishStrings = AppStrings(
@@ -205,7 +215,7 @@ val EnglishStrings = AppStrings(
     syncingLiveOffers = "Fetching live offers from websites...",
     refreshLive = "Refresh",
     syncAllLiveFeeds = "Sync All Live Websites Now",
-    liveSourcesLabel = "12 BD Industries • 65 Official Sites • Global Feeds",
+    liveSourcesLabel = "12 BD Industries • 83 Official Sites & Social Pages",
     noLocalOffersTitle = "No local offers for this city yet",
     noLocalOffersBody = "Switch to Near Me + Global, or open Bangladesh Official Websites to browse all 12 industries directly.",
     showNearMeOffers = "Show Near Me + Global",
@@ -227,7 +237,17 @@ val EnglishStrings = AppStrings(
     unverifiedNotice = "UNVERIFIED LIVE IMPORT: Automatically collected from a public source. Confirm discount, eligibility & deadline on the Official Website before purchasing.",
     cleanExpired = "Clean Expired",
     approveVerify = "Approve & Verify",
-    rejectOffer = "Reject"
+    rejectOffer = "Reject",
+    facebookDeals = "Facebook Deals",
+    websiteDeals = "Website Deals",
+    mallDiscounts = "Mall Discounts",
+    restaurantsFilter = "Restaurants",
+    shoppingFilter = "Shopping",
+    branchesLabel = "Branches",
+    sourcePlatformLabel = "Platform",
+    lastVerifiedLabel = "Last verified",
+    originalLinkLabel = "Original Post / Site",
+    socialCollectorTitle = "Social & Web Collector"
 )
 
 val BengaliStrings = AppStrings(
@@ -318,7 +338,7 @@ val BengaliStrings = AppStrings(
     syncingLiveOffers = "বিভিন্ন ওয়েবসাইট থেকে লাইভ অফার সংগ্রহ করা হচ্ছে...",
     refreshLive = "রিফ্রেশ",
     syncAllLiveFeeds = "সব লাইভ ওয়েবসাইট এখন সিঙ্ক করুন",
-    liveSourcesLabel = "১২টি খাত • ৬৫টি বাংলাদেশি অফিসিয়াল সাইট • গ্লোবাল ফিড",
+    liveSourcesLabel = "১২টি খাত • ৮৩টি অফিসিয়াল সাইট ও সোশ্যাল পেজ",
     noLocalOffersTitle = "এই শহরের জন্য এখনও লোকাল অফার নেই",
     noLocalOffersBody = "'কাছাকাছি + গ্লোবাল' নির্বাচন করুন অথবা বাংলাদেশের ১২টি খাতের অফিসিয়াল ওয়েবসাইট তালিকা ভিজিট করুন।",
     showNearMeOffers = "কাছাকাছি + গ্লোবাল দেখুন",
@@ -340,7 +360,17 @@ val BengaliStrings = AppStrings(
     unverifiedNotice = "অযাচাইকৃত লাইভ অফার: পাবলিক ওয়েবসাইট থেকে স্বয়ংক্রিয়ভাবে সংগৃহীত। ব্যবহারের আগে অফিসিয়াল ওয়েবসাইটে ছাড়, যোগ্যতা ও মেয়াদ নিশ্চিত করুন।",
     cleanExpired = "মেয়াদোত্তীর্ণ মুছুন",
     approveVerify = "অনুমোদন ও যাচাই",
-    rejectOffer = "বাতিল"
+    rejectOffer = "বাতিল",
+    facebookDeals = "ফেসবুক ডিলস",
+    websiteDeals = "ওয়েবসাইট ডিলস",
+    mallDiscounts = "মল ডিসকাউন্ট",
+    restaurantsFilter = "রেস্টুরেন্ট",
+    shoppingFilter = "শপিং",
+    branchesLabel = "শাখা / ব্রাঞ্চ",
+    sourcePlatformLabel = "প্ল্যাটফর্ম",
+    lastVerifiedLabel = "সর্বশেষ যাচাই",
+    originalLinkLabel = "মূল পোস্ট / লিঙ্ক",
+    socialCollectorTitle = "সোশ্যাল ও ওয়েব কালেক্টর"
 )
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }

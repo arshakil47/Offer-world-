@@ -69,7 +69,9 @@ import androidx.compose.ui.unit.dp
 import com.example.model.Offer
 import com.example.model.OfficialBangladeshDirectory
 import com.example.model.OfficialSite
+import com.example.model.SourcePlatform
 import com.example.model.SourceSector
+import com.example.ui.components.SourcePlatformChip
 import com.example.ui.theme.CatBanking
 import com.example.ui.theme.CatCashback
 import com.example.ui.theme.CatEntertainment
@@ -114,16 +116,26 @@ fun OfficialDirectoryScreen(
     val context = LocalContext.current
     val strings = LocalAppStrings.current
     var selectedSector by remember(initialSector) { mutableStateOf(initialSector) }
+    var selectedPlatform by remember { mutableStateOf<SourcePlatform?>(null) }
     var search by remember { mutableStateOf("") }
 
-    val filteredSites = remember(selectedSector, search) {
+    val filteredSites = remember(selectedSector, selectedPlatform, search) {
         val q = search.trim()
         OfficialBangladeshDirectory.allSites.filter { site ->
             if (selectedSector != null && site.sector != selectedSector) return@filter false
+            if (selectedPlatform != null) {
+                val matches = when (selectedPlatform) {
+                    SourcePlatform.FACEBOOK -> site.sourcePlatform == SourcePlatform.FACEBOOK || site.facebookUrl.isNotBlank()
+                    SourcePlatform.INSTAGRAM -> site.sourcePlatform == SourcePlatform.INSTAGRAM || site.instagramUrl.isNotBlank()
+                    else -> site.sourcePlatform == selectedPlatform
+                }
+                if (!matches) return@filter false
+            }
             if (q.isNotEmpty()) {
                 site.name.contains(q, true) ||
                     site.city.contains(q, true) ||
                     site.domain.contains(q, true) ||
+                    site.branchesSummary.contains(q, true) ||
                     site.noteEn.contains(q, true) ||
                     site.noteBn.contains(q, true)
             } else true
@@ -238,6 +250,43 @@ fun OfficialDirectoryScreen(
                         )
                     }
                 }
+
+                val directoryPlatforms = remember {
+                    listOf(
+                        SourcePlatform.WEBSITE,
+                        SourcePlatform.FACEBOOK,
+                        SourcePlatform.INSTAGRAM,
+                        SourcePlatform.FOOD_DELIVERY,
+                        SourcePlatform.MFS_BANK
+                    )
+                }
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        FilterChip(
+                            selected = selectedPlatform == null,
+                            onClick = { selectedPlatform = null },
+                            label = {
+                                Text(if (strings.isBn) "সব প্ল্যাটফর্ম" else "All Platforms")
+                            },
+                            modifier = Modifier.testTag("bd_dir_platform_all")
+                        )
+                    }
+                    items(directoryPlatforms) { platform ->
+                        FilterChip(
+                            selected = selectedPlatform == platform,
+                            onClick = {
+                                selectedPlatform = if (selectedPlatform == platform) null else platform
+                            },
+                            label = {
+                                Text(if (strings.isBn) platform.labelBn else platform.labelEn)
+                            },
+                            modifier = Modifier.testTag("bd_dir_platform_${platform.key.lowercase()}")
+                        )
+                    }
+                }
             }
         }
 
@@ -246,6 +295,25 @@ fun OfficialDirectoryScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Text(
+                        text = if (strings.isBn) {
+                            "লগইন-সুরক্ষিত ফেসবুক বা ইনস্টাগ্রাম পেজ কখনোই অনুমতি ছাড়া স্ক্র্যাপ করা হয় না। অ্যাডমিন → Social ট্যাবে অফিসিয়াল Meta Graph API টোকেন যুক্ত করলে অথবা পোস্টের URL জমা দিলে কেবল তখনই অফার সংগ্রহ হয়।"
+                        } else {
+                            "Login-gated Facebook and Instagram pages are never scraped without permission. They link directly here and are only auto-collected if you connect an authorized Meta Graph API token or submit a post URL in Admin → Social."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+            }
+
             item {
                 Button(
                     onClick = onScanAll,
@@ -361,10 +429,19 @@ private fun OfficialSiteCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            if (site.branchesSummary.isNotBlank()) {
+                Text(
+                    text = "${strings.branchesLabel}: ${site.branchesSummary}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                SourcePlatformChip(site.sourcePlatform)
                 if (extractedCount > 0) {
                     Surface(color = VerifiedGreenContainer, shape = RoundedCornerShape(8.dp)) {
                         Text(
@@ -419,6 +496,45 @@ private fun OfficialSiteCard(
                         contentDescription = strings.goToOfficialWebsite,
                         modifier = Modifier.size(16.dp)
                     )
+                }
+            }
+
+            if (site.facebookUrl.isNotBlank() || site.instagramUrl.isNotBlank()) {
+                val ctx = LocalContext.current
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (site.facebookUrl.isNotBlank()) {
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(site.facebookUrl)))
+                                } catch (_: Exception) {
+                                    Toast.makeText(ctx, "Unable to open Facebook page", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Facebook", maxLines = 1)
+                        }
+                    }
+                    if (site.instagramUrl.isNotBlank()) {
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(site.instagramUrl)))
+                                } catch (_: Exception) {
+                                    Toast.makeText(ctx, "Unable to open Instagram page", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Instagram", maxLines = 1)
+                        }
+                    }
                 }
             }
         }

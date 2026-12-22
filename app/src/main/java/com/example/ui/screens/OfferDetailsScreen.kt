@@ -59,10 +59,12 @@ import com.example.model.Offer
 import com.example.model.SourceStatus
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.OfferMediaImage
+import com.example.ui.components.SourcePlatformChip
 import com.example.ui.components.SourceStatusChip
 import com.example.ui.components.daysLeftLabel
 import com.example.ui.components.formatDeadlineSummary
 import com.example.ui.components.formatExpiryDate
+import com.example.ui.components.formatVerifiedOrFetched
 import com.example.ui.theme.BrandBlueDeep
 import com.example.ui.theme.BrandYellow
 import com.example.ui.theme.DangerRed
@@ -205,6 +207,7 @@ fun OfferDetailsScreen(
                                 )
                             }
                             SourceStatusChip(offer.sourceStatusEnum())
+                            SourcePlatformChip(offer.sourcePlatformEnum())
                         }
                         Text(
                             text = offer.localizedTitle(strings.isBn),
@@ -345,6 +348,13 @@ fun OfferDetailsScreen(
                             label = strings.locationLabel,
                             value = if (offer.area.isNotBlank()) "${offer.city}, ${offer.area}" else offer.city
                         )
+                        if (offer.branches.isNotBlank()) {
+                            DetailRow(
+                                icon = Icons.Filled.LocationOn,
+                                label = strings.branchesLabel,
+                                value = offer.branches
+                            )
+                        }
                         if (offer.bankName.isNotBlank()) {
                             DetailRow(
                                 icon = Icons.Filled.AccountBalance,
@@ -354,12 +364,8 @@ fun OfferDetailsScreen(
                         }
                         DetailRow(
                             icon = Icons.Filled.VerifiedUser,
-                            label = strings.sourceLabel,
-                            value = if (offer.sourceStatusEnum() == SourceStatus.VERIFIED) {
-                                "${offer.sourceName} • ${strings.verifiedBadge}"
-                            } else {
-                                "${offer.sourceName} • ${strings.feedBadge}"
-                            }
+                            label = "${strings.sourceLabel} • ${strings.sourcePlatformLabel}",
+                            value = "${offer.sourceName} (${if (strings.isBn) offer.sourcePlatformEnum().labelBn else offer.sourcePlatformEnum().labelEn}) • ${formatVerifiedOrFetched(offer, strings.isBn)}"
                         )
                     }
                 }

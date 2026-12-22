@@ -74,6 +74,7 @@ import com.example.model.DealType
 import com.example.model.Offer
 import com.example.model.OfferCategory
 import com.example.model.OfficialBangladeshDirectory
+import com.example.model.SourcePlatform
 import com.example.model.SourceSector
 import com.example.model.UiState
 import com.example.ui.LocationFilterMode
@@ -121,6 +122,7 @@ fun HomeScreen(
     onSearchChange: (String) -> Unit,
     onCategorySelect: (OfferCategory?) -> Unit,
     onDealTypeSelect: (DealType?) -> Unit,
+    onPlatformSelect: (SourcePlatform?) -> Unit = {},
     onBankSelect: (String?) -> Unit,
     onSortSelect: (OfferSort) -> Unit,
     onClearFilters: () -> Unit,
@@ -129,7 +131,7 @@ fun HomeScreen(
     onOpenNotifications: () -> Unit,
     onOpenAllOffers: () -> Unit,
     onOpenOfficialDirectory: (SourceSector?) -> Unit,
-    onQuickFilter: (OfferCategory?, DealType?) -> Unit,
+    onQuickFilter: (OfferCategory?, DealType?, SourcePlatform?, OfferSort) -> Unit,
     onOfferClick: (String) -> Unit,
     onToggleSave: (Offer) -> Unit,
     modifier: Modifier = Modifier
@@ -147,6 +149,7 @@ fun HomeScreen(
     val hasActiveFilters = filterState.query.isNotBlank() ||
         filterState.category != null ||
         filterState.dealType != null ||
+        filterState.platform != null ||
         !filterState.bankFilter.isNullOrBlank()
 
     val trending = remember(displayOffers) {
@@ -486,7 +489,9 @@ fun HomeScreen(
                             banner.targetOfferId.isNotBlank() -> onOfferClick(banner.targetOfferId)
                             banner.targetCategory.isNotBlank() -> onQuickFilter(
                                 OfferCategory.fromRaw(banner.targetCategory),
-                                null
+                                null,
+                                null,
+                                OfferSort.TRENDING
                             )
                             else -> onOpenAllOffers()
                         }
@@ -720,8 +725,8 @@ fun HomeScreen(
             }
         }
 
-        // Quick collection tiles when browsing default home
-        if (!hasActiveFilters && displayOffers.isNotEmpty()) {
+        // Quick collection tiles (always visible for fast discovery across Social, Web, BOGO, Cashback, Malls)
+        if (!hasActiveFilters) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -735,18 +740,34 @@ fun HomeScreen(
                     ) {
                         item {
                             QuickDealTile(
+                                icon = Icons.Filled.TrendingUp,
+                                label = strings.latestOffers,
+                                color = BrandBlue,
+                                onClick = { onQuickFilter(null, null, null, OfferSort.LATEST) }
+                            )
+                        }
+                        item {
+                            QuickDealTile(
                                 icon = Icons.Filled.CardGiftcard,
-                                label = if (strings.isBn) "বাই ১ গেট ১" else "B1G1",
-                                color = CatRestaurant,
-                                onClick = { onQuickFilter(null, DealType.B1G1) }
+                                label = strings.facebookDeals,
+                                color = Color(0xFF1877F2),
+                                onClick = { onQuickFilter(null, null, SourcePlatform.FACEBOOK, OfferSort.LATEST) }
                             )
                         }
                         item {
                             QuickDealTile(
                                 icon = Icons.Filled.AccountBalance,
-                                label = if (strings.isBn) "ব্যাংক ও কার্ড" else "Bank & Card",
-                                color = CatBanking,
-                                onClick = { onQuickFilter(null, DealType.BANK_CARD) }
+                                label = strings.websiteDeals,
+                                color = BrandBlueDeep,
+                                onClick = { onQuickFilter(null, null, SourcePlatform.WEBSITE, OfferSort.LATEST) }
+                            )
+                        }
+                        item {
+                            QuickDealTile(
+                                icon = Icons.Filled.CardGiftcard,
+                                label = if (strings.isBn) "বাই ১ গেট ১" else "BOGO",
+                                color = CatRestaurant,
+                                onClick = { onQuickFilter(null, DealType.B1G1, null, OfferSort.TRENDING) }
                             )
                         }
                         item {
@@ -754,23 +775,31 @@ fun HomeScreen(
                                 icon = Icons.Filled.Payments,
                                 label = if (strings.isBn) "ক্যাশব্যাক" else "Cashback",
                                 color = CatCashback,
-                                onClick = { onQuickFilter(null, DealType.CASHBACK) }
+                                onClick = { onQuickFilter(null, DealType.CASHBACK, null, OfferSort.TRENDING) }
                             )
                         }
                         item {
                             QuickDealTile(
                                 icon = Icons.Filled.Schedule,
-                                label = if (strings.isBn) "০% ইএমআই" else "0% EMI",
+                                label = strings.shoppingFilter,
                                 color = CatOnline,
-                                onClick = { onQuickFilter(null, DealType.EMI) }
+                                onClick = { onQuickFilter(OfferCategory.SHOPPING, null, null, OfferSort.TRENDING) }
                             )
                         }
                         item {
                             QuickDealTile(
-                                icon = Icons.Filled.TrendingUp,
-                                label = if (strings.isBn) "সব অফার" else "Top Deals",
+                                icon = Icons.Filled.CardGiftcard,
+                                label = strings.restaurantsFilter,
                                 color = DangerRed,
-                                onClick = onOpenAllOffers
+                                onClick = { onQuickFilter(OfferCategory.RESTAURANT, null, null, OfferSort.TRENDING) }
+                            )
+                        }
+                        item {
+                            QuickDealTile(
+                                icon = Icons.Filled.AccountBalance,
+                                label = strings.mallDiscounts,
+                                color = CatBanking,
+                                onClick = { onQuickFilter(OfferCategory.GROCERY, null, null, OfferSort.TRENDING) }
                             )
                         }
                     }

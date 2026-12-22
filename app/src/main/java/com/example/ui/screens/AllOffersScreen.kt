@@ -46,6 +46,7 @@ import com.example.model.DealType
 import com.example.model.Offer
 import com.example.model.OfferCategory
 import com.example.model.OfficialBangladeshDirectory
+import com.example.model.SourcePlatform
 import com.example.model.UiState
 import com.example.ui.LocationFilterMode
 import com.example.ui.OfferFilterState
@@ -76,6 +77,7 @@ fun AllOffersScreen(
     onSearchChange: (String) -> Unit,
     onCategorySelect: (OfferCategory?) -> Unit,
     onDealTypeSelect: (DealType?) -> Unit,
+    onPlatformSelect: (SourcePlatform?) -> Unit = {},
     onBankSelect: (String?) -> Unit,
     onLocationModeSelect: (LocationFilterMode) -> Unit,
     onCitySelect: (String) -> Unit,
@@ -280,13 +282,44 @@ fun AllOffersScreen(
                         )
                     }
                     if (filterState.category != null || filterState.dealType != null ||
-                        filterState.query.isNotBlank() || !filterState.bankFilter.isNullOrBlank()
+                        filterState.platform != null || filterState.query.isNotBlank() ||
+                        !filterState.bankFilter.isNullOrBlank()
                     ) {
                         item {
                             TextButton(onClick = onClearFilters) {
                                 Text(if (strings.isBn) "রিসেট" else "Reset")
                             }
                         }
+                    }
+                }
+
+                // Source platform chips (Facebook, Website, Instagram, Coupon, Food Delivery, Bank/MFS)
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        FilterChip(
+                            selected = filterState.platform == null,
+                            onClick = { onPlatformSelect(null) },
+                            label = { Text(if (strings.isBn) "সব প্ল্যাটফর্ম" else "All Sources") }
+                        )
+                    }
+                    items(
+                        listOf(
+                            SourcePlatform.FACEBOOK,
+                            SourcePlatform.WEBSITE,
+                            SourcePlatform.INSTAGRAM,
+                            SourcePlatform.FOOD_DELIVERY,
+                            SourcePlatform.MFS_BANK,
+                            SourcePlatform.COUPON_SITE
+                        )
+                    ) { platform ->
+                        FilterChip(
+                            selected = filterState.platform == platform,
+                            onClick = { onPlatformSelect(platform) },
+                            label = { Text(if (strings.isBn) platform.labelBn else platform.labelEn) }
+                        )
                     }
                 }
 

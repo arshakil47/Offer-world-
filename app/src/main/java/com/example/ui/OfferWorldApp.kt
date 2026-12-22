@@ -155,6 +155,8 @@ fun OfferWorldApp() {
     val bdSiteScanStatuses by vm.bdSiteScanStatuses.collectAsStateWithLifecycle()
     val expiredCount by vm.expiredOfferCount.collectAsStateWithLifecycle()
     val duplicateCount by vm.duplicateCount.collectAsStateWithLifecycle()
+    val extractingUrl by vm.extractingUrl.collectAsStateWithLifecycle()
+    val socialSyncStatus by vm.socialSyncStatus.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(vm) {
@@ -283,6 +285,7 @@ fun OfferWorldApp() {
                                     onSearchChange = vm::setSearchQuery,
                                     onCategorySelect = vm::selectCategoryFilter,
                                     onDealTypeSelect = vm::selectDealTypeFilter,
+                                    onPlatformSelect = vm::selectPlatformFilter,
                                     onBankSelect = vm::selectBankFilter,
                                     onSortSelect = vm::selectSort,
                                     onClearFilters = vm::clearFilters,
@@ -293,8 +296,8 @@ fun OfferWorldApp() {
                                     onOpenOfficialDirectory = { sector ->
                                         navController.navigate(Routes.officialSources(sector))
                                     },
-                                    onQuickFilter = { cat, dealType ->
-                                        vm.applyQuickFilter(category = cat, dealType = dealType)
+                                    onQuickFilter = { cat, dealType, platform, sort ->
+                                        vm.applyQuickFilter(category = cat, dealType = dealType, platform = platform, sort = sort)
                                         switchTab(Routes.OFFERS)
                                     },
                                     onOfferClick = { id -> navController.navigate(Routes.offerDetails(id)) },
@@ -334,6 +337,7 @@ fun OfferWorldApp() {
                                     onSearchChange = vm::setSearchQuery,
                                     onCategorySelect = vm::selectCategoryFilter,
                                     onDealTypeSelect = vm::selectDealTypeFilter,
+                                    onPlatformSelect = vm::selectPlatformFilter,
                                     onBankSelect = vm::selectBankFilter,
                                     onLocationModeSelect = vm::setLocationMode,
                                     onCitySelect = { city -> vm.setCity(city) },
@@ -408,6 +412,10 @@ fun OfferWorldApp() {
                                     lastSyncError = lastSyncError,
                                     expiredCount = expiredCount,
                                     duplicateCount = duplicateCount,
+                                    extractingUrl = extractingUrl,
+                                    metaGraphToken = prefs.metaGraphToken,
+                                    socialPageIds = prefs.socialPageIds,
+                                    socialSyncStatus = socialSyncStatus,
                                     onBack = { navController.popBackStack() },
                                     onSyncAllLive = { vm.refreshLiveOffers(userInitiated = true) },
                                     onCleanupExpired = vm::cleanupExpiredOffers,
@@ -422,7 +430,10 @@ fun OfferWorldApp() {
                                     },
                                     onAddFeedSource = vm::addFeedSource,
                                     onDeleteFeedSource = vm::deleteFeedSource,
-                                    onSyncFeedSource = vm::syncFeedSource
+                                    onSyncFeedSource = vm::syncFeedSource,
+                                    onExtractUrl = vm::extractOfferFromUrl,
+                                    onSaveSocialConfig = vm::saveSocialApiConfig,
+                                    onSyncSocialPages = vm::syncSocialPages
                                 )
                             }
 

@@ -33,7 +33,11 @@ data class OfficialSite(
     val defaultCategory: OfferCategory,
     val defaultDealType: DealType,
     val noteEn: String = "",
-    val noteBn: String = ""
+    val noteBn: String = "",
+    val sourcePlatform: SourcePlatform = SourcePlatform.WEBSITE,
+    val facebookUrl: String = "",
+    val instagramUrl: String = "",
+    val branchesSummary: String = ""
 ) {
     val domain: String
         get() = offersUrl
@@ -265,7 +269,82 @@ object OfficialBangladeshDirectory {
             defaultCategory = OfferCategory.RESTAURANT,
             defaultDealType = DealType.DISCOUNT,
             noteEn = "Food & grocery voucher guide (app offers)",
-            noteBn = "ফুড ও গ্রোসারি ভাউচার গাইড"
+            noteBn = "ফুড ও গ্রোসারি ভাউচার গাইড",
+            sourcePlatform = SourcePlatform.FOOD_DELIVERY,
+            facebookUrl = "https://www.facebook.com/foodpandabd",
+            instagramUrl = "https://www.instagram.com/foodpandabd/"
+        ),
+        OfficialSite(
+            id = "bd_food_bfc",
+            name = "BFC (Bangladesh Fried Chicken)",
+            sector = SourceSector.RESTAURANT,
+            city = "Nationwide",
+            offersUrl = "https://www.facebook.com/bfcbangladesh",
+            defaultCategory = OfferCategory.RESTAURANT,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Official Facebook page for combo deals & seasonal promos",
+            noteBn = "কম্বো ডিল ও মৌসুমি অফারের অফিসিয়াল ফেসবুক পেজ",
+            sourcePlatform = SourcePlatform.FACEBOOK,
+            facebookUrl = "https://www.facebook.com/bfcbangladesh",
+            branchesSummary = "Dhaka, Chattogram, Sylhet & major cities"
+        ),
+        OfficialSite(
+            id = "bd_food_pizzaburg",
+            name = "PizzaBurg",
+            sector = SourceSector.RESTAURANT,
+            city = "Dhaka",
+            offersUrl = "https://www.facebook.com/pizzaburgbd",
+            defaultCategory = OfferCategory.RESTAURANT,
+            defaultDealType = DealType.B1G1,
+            noteEn = "Official PizzaBurg Facebook page for BOGO & pizza promos",
+            noteBn = "পিৎজাবার্গ বাই ১ গেট ১ ও অফারের ফেসবুক পেজ",
+            sourcePlatform = SourcePlatform.FACEBOOK,
+            facebookUrl = "https://www.facebook.com/pizzaburgbd",
+            instagramUrl = "https://www.instagram.com/pizzaburgbd/",
+            branchesSummary = "Mirpur, Dhanmondi, Uttara, Banani, Bailey Rd"
+        ),
+        OfficialSite(
+            id = "bd_food_chillox",
+            name = "Chillox",
+            sector = SourceSector.RESTAURANT,
+            city = "Nationwide",
+            offersUrl = "https://www.facebook.com/chillox.bd",
+            defaultCategory = OfferCategory.RESTAURANT,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Official Chillox page for burger combos, BOGO & flash deals",
+            noteBn = "চিলক্স বার্গার কম্বো ও অফারের অফিসিয়াল ফেসবুক পেজ",
+            sourcePlatform = SourcePlatform.FACEBOOK,
+            facebookUrl = "https://www.facebook.com/chillox.bd",
+            instagramUrl = "https://www.instagram.com/chillox.bd/",
+            branchesSummary = "Dhanmondi, Banani, Uttara, Mirpur, Chattogram, Sylhet"
+        ),
+        OfficialSite(
+            id = "bd_food_madchef",
+            name = "Madchef",
+            sector = SourceSector.RESTAURANT,
+            city = "Dhaka",
+            offersUrl = "https://www.facebook.com/madchefbd",
+            defaultCategory = OfferCategory.RESTAURANT,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Official Madchef social promos & limited-time burger offers",
+            noteBn = "ম্যাডশেফ বার্গার ও প্রোমো অফারের ফেসবুক পেজ",
+            sourcePlatform = SourcePlatform.FACEBOOK,
+            facebookUrl = "https://www.facebook.com/madchefbd",
+            branchesSummary = "Dhanmondi, Banani, Uttara, Gulshan"
+        ),
+        OfficialSite(
+            id = "bd_food_burgerking",
+            name = "Burger King Bangladesh",
+            sector = SourceSector.RESTAURANT,
+            city = "Dhaka",
+            offersUrl = "https://www.facebook.com/burgerkingbangladesh",
+            defaultCategory = OfferCategory.RESTAURANT,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Official BK Bangladesh social offers & coupon deals",
+            noteBn = "বার্গার কিং বাংলাদেশের অফিসিয়াল অফার পেজ",
+            sourcePlatform = SourcePlatform.FACEBOOK,
+            facebookUrl = "https://www.facebook.com/burgerkingbangladesh",
+            instagramUrl = "https://www.instagram.com/burgerkingbangladesh/"
         ),
 
         // === 4. SHOPPING MALLS, SUPERMARKETS & RETAIL (4) ===
@@ -311,7 +390,65 @@ object OfficialBangladeshDirectory {
             defaultCategory = OfferCategory.FASHION,
             defaultDealType = DealType.DISCOUNT,
             noteEn = "Seasonal lifestyle, fashion & My Aarong Rewards",
-            noteBn = "লাইফস্টাইল, ফ্যাশন ও রিওয়ার্ডস অফার"
+            noteBn = "লাইফস্টাইল, ফ্যাশন ও রিওয়ার্ডস অফার",
+            facebookUrl = "https://www.facebook.com/BRAC.Aarong",
+            instagramUrl = "https://www.instagram.com/aarong.lifestyle/",
+            branchesSummary = "All major cities across Bangladesh"
+        ),
+        OfficialSite(
+            id = "bd_mall_jfp",
+            name = "Jamuna Future Park",
+            sector = SourceSector.SUPERMARKET,
+            city = "Dhaka",
+            offersUrl = "https://www.jamunafuturepark.com",
+            defaultCategory = OfferCategory.SHOPPING,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Mall-wide festivals, brand sales & entertainment events",
+            noteBn = "যমুনা ফিউচার পার্ক মল অফার, সেল ও ইভেন্ট",
+            facebookUrl = "https://www.facebook.com/jamunafuturepark",
+            instagramUrl = "https://www.instagram.com/jamunafuturepark/",
+            branchesSummary = "Kuril, Progoti Sarani, Dhaka"
+        ),
+        OfficialSite(
+            id = "bd_mall_bcity",
+            name = "Bashundhara City Mall",
+            sector = SourceSector.SUPERMARKET,
+            city = "Dhaka",
+            offersUrl = "https://www.facebook.com/bashundharacityshoppingcomplex",
+            defaultCategory = OfferCategory.SHOPPING,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Panthapath mall discounts, festival promos & brand sales",
+            noteBn = "বসুন্ধরা সিটি শপিং কমপ্লেক্সের ছাড় ও উৎসব অফার",
+            sourcePlatform = SourcePlatform.FACEBOOK,
+            facebookUrl = "https://www.facebook.com/bashundharacityshoppingcomplex",
+            branchesSummary = "Panthapath, Dhaka"
+        ),
+        OfficialSite(
+            id = "bd_mart_agora",
+            name = "Agora Super Shop",
+            sector = SourceSector.SUPERMARKET,
+            city = "Nationwide",
+            offersUrl = "https://www.agorasuperstores.com",
+            defaultCategory = OfferCategory.GROCERY,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Weekly grocery specials, member & bank card discounts",
+            noteBn = "সাপ্তাহিক গ্রোসারি ও কার্ড ডিসকাউন্ট",
+            facebookUrl = "https://www.facebook.com/AgoraSuperStores",
+            branchesSummary = "Dhaka, Chattogram, Sylhet"
+        ),
+        OfficialSite(
+            id = "bd_mall_shimanto",
+            name = "Shimanto Shambhar",
+            sector = SourceSector.SUPERMARKET,
+            city = "Dhaka",
+            offersUrl = "https://www.facebook.com/shimantoshambhar",
+            defaultCategory = OfferCategory.SHOPPING,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Dhanmondi shopping mall events & brand discount campaigns",
+            noteBn = "সীমান্ত সম্ভার শপিং মলের ব্র্যান্ড ছাড় ও ইভেন্ট",
+            sourcePlatform = SourcePlatform.FACEBOOK,
+            facebookUrl = "https://www.facebook.com/shimantoshambhar",
+            branchesSummary = "Dhanmondi, Dhaka"
         ),
 
         // === 5. FASHION, LIFESTYLE & ELECTRONICS (8) ===
@@ -401,7 +538,45 @@ object OfficialBangladeshDirectory {
             defaultCategory = OfferCategory.FASHION,
             defaultDealType = DealType.DISCOUNT,
             noteEn = "Lifestyle apparel deals & festive discounts",
-            noteBn = "লাইফস্টাইল পোশাক ডিল ও উৎসব ছাড়"
+            noteBn = "লাইফস্টাইল পোশাক ডিল ও উৎসব ছাড়",
+            facebookUrl = "https://www.facebook.com/ecstasy.lifestyle"
+        ),
+        OfficialSite(
+            id = "bd_fash_richman",
+            name = "Richman",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://www.richmanbd.com",
+            defaultCategory = OfferCategory.FASHION,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Menswear seasonal sales & festive campaigns",
+            noteBn = "মেনসওয়্যার মৌসুমি সেল ও উৎসব ছাড়",
+            facebookUrl = "https://www.facebook.com/RichmanOfficial"
+        ),
+        OfficialSite(
+            id = "bd_fash_catseye",
+            name = "Cats Eye",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://catseye.com.bd",
+            defaultCategory = OfferCategory.FASHION,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Clothing discounts & bank card partner offers",
+            noteBn = "ক্যাটস আই ফ্যাশন ডিসকাউন্ট ও কার্ড অফার",
+            facebookUrl = "https://www.facebook.com/catseyeltd"
+        ),
+        OfficialSite(
+            id = "bd_fash_lereve",
+            name = "Le Reve",
+            sector = SourceSector.FASHION_ELECTRONICS,
+            city = "Nationwide",
+            offersUrl = "https://www.lerevecraze.com",
+            defaultCategory = OfferCategory.FASHION,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Fashion sales, online vouchers & Eid promotions",
+            noteBn = "লা রিভ ফ্যাশন সেল ও অনলাইন ভাউচার",
+            facebookUrl = "https://www.facebook.com/lerevecraze",
+            instagramUrl = "https://www.instagram.com/lerevecraze/"
         ),
 
         // === 6. AIRLINES & AVIATION (4) ===
@@ -721,7 +896,69 @@ object OfficialBangladeshDirectory {
             defaultCategory = OfferCategory.GROCERY,
             defaultDealType = DealType.DISCOUNT,
             noteEn = "Live grocery discounts & bundle offers",
-            noteBn = "গ্রোসারি ডিসকাউন্ট ও বান্ডেল অফার"
+            noteBn = "গ্রোসারি ডিসকাউন্ট ও বান্ডেল অফার",
+            facebookUrl = "https://www.facebook.com/chaldalcom"
+        ),
+        OfficialSite(
+            id = "bd_ecom_pickaboo",
+            name = "Pickaboo",
+            sector = SourceSector.ECOMMERCE,
+            city = "Nationwide",
+            offersUrl = "https://www.pickaboo.com",
+            defaultCategory = OfferCategory.ONLINE,
+            defaultDealType = DealType.EMI,
+            noteEn = "Electronics, mobile flash deals, promo codes & 0% EMI",
+            noteBn = "ইলেকট্রনিক্স, মোবাইল ফ্ল্যাশ ডিল ও ০% ইএমআই",
+            facebookUrl = "https://www.facebook.com/pickaboocom",
+            instagramUrl = "https://www.instagram.com/pickaboobd/"
+        ),
+        OfficialSite(
+            id = "bd_ecom_startech",
+            name = "Star Tech",
+            sector = SourceSector.ECOMMERCE,
+            city = "Nationwide",
+            offersUrl = "https://www.startech.com.bd/information/offer",
+            defaultCategory = OfferCategory.SHOPPING,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "PC, laptop, gadget campaigns & cashback offers",
+            noteBn = "পিসি, ল্যাপটপ ও গ্যাজেট ক্যাম্পেইন ও ছাড়",
+            facebookUrl = "https://www.facebook.com/star.tech.ltd"
+        ),
+        OfficialSite(
+            id = "bd_ecom_ryans",
+            name = "Ryans Computers",
+            sector = SourceSector.ECOMMERCE,
+            city = "Nationwide",
+            offersUrl = "https://www.ryanscomputers.com/deals",
+            defaultCategory = OfferCategory.SHOPPING,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Tech deals, seasonal discounts & EMI campaigns",
+            noteBn = "টেক ডিল, মৌসুমি ছাড় ও ইএমআই ক্যাম্পেইন",
+            facebookUrl = "https://www.facebook.com/ryanscomputers"
+        ),
+        OfficialSite(
+            id = "bd_ecom_rokomari",
+            name = "Rokomari.com",
+            sector = SourceSector.ECOMMERCE,
+            city = "Nationwide",
+            offersUrl = "https://www.rokomari.com",
+            defaultCategory = OfferCategory.ONLINE,
+            defaultDealType = DealType.DISCOUNT,
+            noteEn = "Book fairs, promo codes & cashback offers",
+            noteBn = "বইমেলা, প্রোমো কোড ও ক্যাশব্যাক অফার",
+            facebookUrl = "https://www.facebook.com/rokomari"
+        ),
+        OfficialSite(
+            id = "bd_ecom_othoba",
+            name = "Othoba.com",
+            sector = SourceSector.ECOMMERCE,
+            city = "Nationwide",
+            offersUrl = "https://www.othoba.com",
+            defaultCategory = OfferCategory.ONLINE,
+            defaultDealType = DealType.ONLINE_DEAL,
+            noteEn = "Online marketplace flash sales & voucher codes",
+            noteBn = "অনলাইন মার্কেটপ্লেস ফ্ল্যাশ সেল ও ভাউচার",
+            facebookUrl = "https://www.facebook.com/othobabd"
         ),
 
         // === 12. TELECOM, INTERNET & DIGITAL SERVICES (7) ===
@@ -800,7 +1037,23 @@ object OfficialBangladeshDirectory {
             defaultCategory = OfferCategory.TELECOM,
             defaultDealType = DealType.DISCOUNT,
             noteEn = "Pathao ride, food & parcel promo campaigns",
-            noteBn = "পাঠাও রাইড, ফুড ও পার্সেল প্রোমো অফার"
+            noteBn = "পাঠাও রাইড, ফুড ও পার্সেল প্রোমো অফার",
+            sourcePlatform = SourcePlatform.FOOD_DELIVERY,
+            facebookUrl = "https://www.facebook.com/pathaobd",
+            instagramUrl = "https://www.instagram.com/pathaobd/"
+        ),
+        OfficialSite(
+            id = "bd_mfs_upay",
+            name = "Upay Offers",
+            sector = SourceSector.TELECOM,
+            city = "Nationwide",
+            offersUrl = "https://www.upaybd.com/offers",
+            defaultCategory = OfferCategory.CASHBACK_EMI,
+            defaultDealType = DealType.CASHBACK,
+            noteEn = "Upay MFS cashback & merchant discount campaigns",
+            noteBn = "উপায় ক্যাশব্যাক ও মার্চেন্ট ডিসকাউন্ট অফার",
+            sourcePlatform = SourcePlatform.MFS_BANK,
+            facebookUrl = "https://www.facebook.com/upaybangladesh"
         )
     )
 

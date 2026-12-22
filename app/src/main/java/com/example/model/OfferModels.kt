@@ -56,6 +56,44 @@ enum class SourceStatus(
     }
 }
 
+enum class SourcePlatform(
+    val key: String,
+    val labelEn: String,
+    val labelBn: String
+) {
+    WEBSITE("WEBSITE", "Website", "ওয়েবসাইট"),
+    FACEBOOK("FACEBOOK", "Facebook", "ফেসবুক"),
+    INSTAGRAM("INSTAGRAM", "Instagram", "ইনস্টাগ্রাম"),
+    COUPON_SITE("COUPON_SITE", "Coupon Site", "কুপন সাইট"),
+    FOOD_DELIVERY("FOOD_DELIVERY", "Food Delivery", "ফুড ডেলিভারি"),
+    MFS_BANK("MFS_BANK", "Bank / MFS", "ব্যাংক ও এমএফএস"),
+    ADMIN_MANUAL("ADMIN_MANUAL", "Admin Submitted", "অ্যাডমিন সংযোজিত");
+
+    companion object {
+        fun fromRaw(raw: String?): SourcePlatform =
+            entries.firstOrNull { it.key.equals(raw, true) } ?: WEBSITE
+
+        fun fromUrl(url: String): SourcePlatform {
+            val lower = url.lowercase()
+            return when {
+                lower.contains("facebook.com") || lower.contains("fb.com") || lower.contains("fb.watch") -> FACEBOOK
+                lower.contains("instagram.com") || lower.contains("instagr.am") -> INSTAGRAM
+                lower.contains("foodpanda.") || lower.contains("pathao.com") -> FOOD_DELIVERY
+                lower.contains("bkash.com") || lower.contains("mynagad.com") || lower.contains("nagad.com") ||
+                    lower.contains("dutchbanglabank.com") || lower.contains("bracbank.com") ||
+                    lower.contains("ebl.com.bd") || lower.contains("americanexpress.com") ||
+                    lower.contains("sc.com/bd") || lower.contains("primebank.com.bd") ||
+                    lower.contains("mutualtrustbank.com") || lower.contains("ucb.com.bd") ||
+                    lower.contains("upaybd.com") -> MFS_BANK
+                lower.contains("slickdeals.net") || lower.contains("cheapshark.com") ||
+                    lower.contains("gamerpower.com") || lower.contains("coupon") ||
+                    lower.contains("deal") -> COUPON_SITE
+                else -> WEBSITE
+            }
+        }
+    }
+}
+
 enum class ApprovalStatus(
     val key: String,
     val labelEn: String,
@@ -85,6 +123,7 @@ data class Offer(
     val bankName: String = "",
     val city: String = "Nationwide",
     val area: String = "",
+    val branches: String = "",
     val eligibilityEn: String = "",
     val eligibilityBn: String = "",
     val termsEn: String = "",
@@ -92,6 +131,7 @@ data class Offer(
     val promoCode: String = "",
     val sourceName: String = "Offer World Live Feed",
     val sourceUrl: String = "",
+    val sourcePlatform: String = SourcePlatform.WEBSITE.key,
     val sourceStatus: String = SourceStatus.FEED.key,
     val approvalStatus: String = ApprovalStatus.APPROVED.key,
     val bannerKey: String = "",
@@ -115,6 +155,7 @@ data class Offer(
         if (isBn && eligibilityBn.isNotBlank()) eligibilityBn else eligibilityEn
     fun categoryEnum(): OfferCategory = OfferCategory.fromRaw(category)
     fun dealTypeEnum(): DealType = DealType.fromRaw(dealType)
+    fun sourcePlatformEnum(): SourcePlatform = SourcePlatform.fromRaw(sourcePlatform)
     fun sourceStatusEnum(): SourceStatus = SourceStatus.fromRaw(sourceStatus)
     fun approvalStatusEnum(): ApprovalStatus = ApprovalStatus.fromRaw(approvalStatus)
     fun expired(): Boolean = expiresAtMillis > 0L && expiresAtMillis < System.currentTimeMillis()

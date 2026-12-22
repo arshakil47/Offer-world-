@@ -74,11 +74,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.UrlExtractResult
 import com.example.model.ApprovalStatus
 import com.example.model.DealType
 import com.example.model.FeedSource
 import com.example.model.Offer
 import com.example.model.OfferCategory
+import com.example.model.SourcePlatform
 import com.example.model.SourceStatus
 import com.example.model.UiState
 import com.example.ui.components.EmptyStateView
@@ -100,6 +102,10 @@ fun AdminDashboardScreen(
     lastSyncError: String?,
     expiredCount: Int = 0,
     duplicateCount: Int = 0,
+    extractingUrl: Boolean = false,
+    metaGraphToken: String = "",
+    socialPageIds: String = "",
+    socialSyncStatus: String? = null,
     onBack: () -> Unit,
     onSyncAllLive: () -> Unit,
     onCleanupExpired: () -> Unit = {},
@@ -111,6 +117,9 @@ fun AdminDashboardScreen(
     onAddFeedSource: (String, String, String, String, () -> Unit) -> Unit,
     onDeleteFeedSource: (String) -> Unit,
     onSyncFeedSource: (FeedSource) -> Unit,
+    onExtractUrl: (String, (UrlExtractResult) -> Unit) -> Unit = { _, _ -> },
+    onSaveSocialConfig: (String, String) -> Unit = { _, _ -> },
+    onSyncSocialPages: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
@@ -145,6 +154,7 @@ fun AdminDashboardScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var offerFilterMode by remember { mutableIntStateOf(0) } // 0=All, 1=Review Queue, 2=Expired
     var editingOffer by remember { mutableStateOf<Offer?>(null) }
+    var editorNotice by remember { mutableStateOf<String?>(null) }
     var showOfferDialog by remember { mutableStateOf(false) }
     var pendingDeleteOffer by remember { mutableStateOf<Offer?>(null) }
     var showAddFeedDialog by remember { mutableStateOf(false) }
@@ -164,11 +174,16 @@ fun AdminDashboardScreen(
     if (showOfferDialog) {
         OfferEditorDialog(
             initial = editingOffer,
+            noticeMessage = editorNotice,
             busy = busyAction,
-            onDismiss = { showOfferDialog = false },
+            onDismiss = {
+                showOfferDialog = false
+                editorNotice = null
+            },
             onSubmit = { updated, existingId, bannerUri ->
                 onSaveOffer(updated, existingId, bannerUri) {
                     showOfferDialog = false
+                    editorNotice = null
                 }
             }
         )
@@ -274,17 +289,22 @@ fun AdminDashboardScreen(
                         Tab(
                             selected = selectedTab == 0,
                             onClick = { selectedTab = 0 },
-                            text = { Text("Offers") }
+                            text = { Text("Offers", maxLines = 1) }
                         )
                         Tab(
                             selected = selectedTab == 1,
                             onClick = { selectedTab = 1 },
-                            text = { Text("Alerts") }
+                            text = { Text("Alerts", maxLines = 1) }
                         )
                         Tab(
                             selected = selectedTab == 2,
                             onClick = { selectedTab = 2 },
-                            text = { Text("Feeds") }
+                            text = { Text("Feeds", maxLines = 1) }
+                        )
+                        Tab(
+                            selected = selectedTab == 3,
+                            onClick = { selectedTab = 3 },
+                            text = { Text("Social", maxLines = 1) }
                         )
                     }
                 }
@@ -462,6 +482,22 @@ fun AdminDashboardScreen(
                     onSyncAll = onSyncAllLive,
                     onSync = onSyncFeedSource,
                     onDelete = onDeleteFeedSource
+                )
+                3 -> SocialCollectorTab(
+                    extracting = extractingUrl,
+                    busy = busyAction,
+                    initialToken = metaGraphToken,
+                    initialPageIds = socialPageIds,
+                    statusMessage = socialSyncStatus,
+                    onExtractUrl = { url ->
+                        onExtractUrl(url) { result ->
+                            editingOffer = result.draftOffer
+                            editorNotice = result.statusMessage
+                            showOfferDialog = true
+                        }
+                    },
+                    onSaveSocialConfig = onSaveSocialConfig,
+                    onSyncSocialPages = onSyncSocialPages
                 )
             }
         }
@@ -671,8 +707,149 @@ private fun AddFeedDialog(
 }
 
 @Composable
+private fun SocialCollectorTab(
+    extracting: Boolean,
+    busy: Boolean,
+    initialToken: String,
+    initialPageIds: String,
+    statusMessage: String?,
+    onExtractUrl: (String) -> Unit,
+    onSaveSocialConfig: (String, String) -> Unit,
+    onSyncSocialPages: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+    var postUrl by remember { mutableStateOf("") }
+    var token by remember(initialToken) { mutableStateOf(initialToken) }
+    var pageIds by remember(initialPageIds) { mutableStateOf(initialPageIds) }
+    val connected = initialToken.isNotBlank() && initialPageIds.isNotBlank()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(strings.socialCollectorTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "Paste an official Facebook post URL, Instagram promotional post URL, or brand website campaign link. We extract accessible public metadata without bypassing login restrictions or CAPTCHA.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = postUrl,
+                    onValueChange = { postUrl = it },
+                    label = { Text("https:// Facebook / Instagram / Website URL") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("admin_social_url_input")
+                )
+                Button(
+                    onClick = { onExtractUrl(postUrl) },
+                    enabled = !extracting && postUrl.trim().startsWith("https://"),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("admin_extract_url_button"),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    if (extracting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Extracting...")
+                    } else {
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Extract & Review Deal")
+                    }
+                }
+            }
+        }
+
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Meta Graph API (Optional Official Sync)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Surface(
+                    color = if (connected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(
+                        text = if (connected) "Authorized token configured locally. Posts enter Review queue as UNVERIFIED."
+                        else "Not connected — automatic Facebook/Instagram monitoring is OFF. Use official Page tokens or manual URL submission above.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+                if (!statusMessage.isNullOrBlank()) {
+                    Text(
+                        text = statusMessage,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                OutlinedTextField(
+                    value = token,
+                    onValueChange = { token = it },
+                    label = { Text("Read-Only Page Access Token") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = pageIds,
+                    onValueChange = { pageIds = it },
+                    label = { Text("Page IDs (comma-separated)") },
+                    placeholder = { Text("e.g. bfcbangladesh, pizzaburgbd") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { onSaveSocialConfig(token, pageIds) },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Save Settings")
+                    }
+                    Button(
+                        onClick = onSyncSocialPages,
+                        enabled = !busy && connected,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Sync Pages")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun OfferEditorDialog(
     initial: Offer?,
+    noticeMessage: String? = null,
     busy: Boolean,
     onDismiss: () -> Unit,
     onSubmit: (Offer, String?, Uri?) -> Unit
@@ -688,10 +865,18 @@ private fun OfferEditorDialog(
     var eligibilityEn by remember { mutableStateOf(initial?.eligibilityEn.orEmpty()) }
     var city by remember { mutableStateOf(initial?.city ?: "Nationwide") }
     var area by remember { mutableStateOf(initial?.area.orEmpty()) }
+    var branches by remember { mutableStateOf(initial?.branches.orEmpty()) }
     var termsEn by remember { mutableStateOf(initial?.termsEn.orEmpty()) }
     var promoCode by remember { mutableStateOf(initial?.promoCode.orEmpty()) }
     var sourceName by remember { mutableStateOf(initial?.sourceName ?: "Offer World Admin") }
     var sourceUrl by remember { mutableStateOf(initial?.sourceUrl.orEmpty()) }
+    var sourcePlatform by remember {
+        mutableStateOf(
+            SourcePlatform.fromRaw(initial?.sourcePlatform.orEmpty().ifBlank {
+                SourcePlatform.fromUrl(initial?.sourceUrl.orEmpty()).key
+            })
+        )
+    }
     var category by remember { mutableStateOf(OfferCategory.fromRaw(initial?.category)) }
     var dealType by remember { mutableStateOf(DealType.fromRaw(initial?.dealType)) }
     var sourceStatus by remember {
@@ -730,6 +915,19 @@ private fun OfferEditorDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (!noticeMessage.isNullOrBlank()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = noticeMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                }
                 OutlinedTextField(value = titleEn, onValueChange = { titleEn = it }, label = { Text("Title (English)*") }, singleLine = true)
                 OutlinedTextField(value = titleBn, onValueChange = { titleBn = it }, label = { Text("Title (বাংলা)") }, singleLine = true)
                 OutlinedTextField(value = merchant, onValueChange = { merchant = it }, label = { Text("Merchant*") }, singleLine = true)
@@ -751,6 +949,12 @@ private fun OfferEditorDialog(
                         modifier = Modifier.weight(0.7f)
                     )
                 }
+                Text("Source Platform", style = MaterialTheme.typography.labelMedium)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(SourcePlatform.entries) { p ->
+                        FilterChip(selected = sourcePlatform == p, onClick = { sourcePlatform = p }, label = { Text(p.labelEn) })
+                    }
+                }
                 Text("Category", style = MaterialTheme.typography.labelMedium)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(OfferCategory.entries) { c ->
@@ -771,13 +975,14 @@ private fun OfferEditorDialog(
                 }
                 OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("City*") }, singleLine = true)
                 OutlinedTextField(value = area, onValueChange = { area = it }, label = { Text("Area / Branch") }, singleLine = true)
+                OutlinedTextField(value = branches, onValueChange = { branches = it }, label = { Text("Applicable Branches (e.g. Dhanmondi, Banani)") }, singleLine = true)
                 OutlinedTextField(value = bankName, onValueChange = { bankName = it }, label = { Text("Bank / Card Name") }, singleLine = true)
                 OutlinedTextField(value = eligibilityEn, onValueChange = { eligibilityEn = it }, label = { Text("Eligibility (e.g. All Visa Cards, Students)") }, singleLine = true)
                 OutlinedTextField(value = promoCode, onValueChange = { promoCode = it }, label = { Text("Promo Code") }, singleLine = true)
                 OutlinedTextField(value = descriptionEn, onValueChange = { descriptionEn = it }, label = { Text("Description") }, minLines = 2)
                 OutlinedTextField(value = termsEn, onValueChange = { termsEn = it }, label = { Text("Terms & Conditions") }, minLines = 2)
                 OutlinedTextField(value = sourceName, onValueChange = { sourceName = it }, label = { Text("Source Name") }, singleLine = true)
-                OutlinedTextField(value = sourceUrl, onValueChange = { sourceUrl = it }, label = { Text("Official HTTPS Link") }, singleLine = true)
+                OutlinedTextField(value = sourceUrl, onValueChange = { sourceUrl = it }, label = { Text("Official / Post HTTPS Link") }, singleLine = true)
 
                 // Start Date Picker
                 OutlinedButton(
@@ -870,11 +1075,13 @@ private fun OfferEditorDialog(
                         bankName = bankName,
                         city = city,
                         area = area,
+                        branches = branches,
                         eligibilityEn = eligibilityEn,
                         termsEn = termsEn,
                         promoCode = promoCode,
                         sourceName = sourceName,
                         sourceUrl = sourceUrl,
+                        sourcePlatform = sourcePlatform.key,
                         sourceStatus = sourceStatus.key,
                         approvalStatus = ApprovalStatus.APPROVED.key,
                         bannerKey = bannerKey,
@@ -885,7 +1092,7 @@ private fun OfferEditorDialog(
                         trending = trending,
                         active = active
                     )
-                    onSubmit(offer, initial?.id?.takeIf { it.isNotBlank() }, pickedBannerUri)
+                    onSubmit(offer, initial?.id?.takeIf { it.isNotBlank() && !it.startsWith("fb_") }, pickedBannerUri)
                 },
                 enabled = !busy && titleEn.trim().length >= 2 && merchant.isNotBlank() && discountLabel.isNotBlank()
             ) {

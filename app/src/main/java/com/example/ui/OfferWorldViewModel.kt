@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.FeedCollectorService
 import com.example.data.OfferWorldRepository
 import com.example.data.PreferencesRepository
+import com.example.data.UrlExtractResult
 import com.example.data.UserPrefs
 import com.example.model.ApprovalStatus
 import com.example.model.Banner
@@ -17,6 +18,7 @@ import com.example.model.NotificationItem
 import com.example.model.Offer
 import com.example.model.OfferCategory
 import com.example.model.SavedOffer
+import com.example.model.SourcePlatform
 import com.example.model.SourceStatus
 import com.example.model.UiState
 import com.example.util.ImageHelper
@@ -60,6 +62,7 @@ data class OfferFilterState(
     val query: String = "",
     val category: OfferCategory? = null,
     val dealType: DealType? = null,
+    val platform: SourcePlatform? = null,
     val bankFilter: String? = null,
     val city: String = "Nationwide",
     val locationMode: LocationFilterMode = LocationFilterMode.NEAR_ME,
@@ -93,6 +96,12 @@ class OfferWorldViewModel(
 
     private val _locationDetecting = MutableStateFlow(false)
     val locationDetecting: StateFlow<Boolean> = _locationDetecting.asStateFlow()
+
+    private val _extractingUrl = MutableStateFlow(false)
+    val extractingUrl: StateFlow<Boolean> = _extractingUrl.asStateFlow()
+
+    private val _socialSyncStatus = MutableStateFlow<String?>(null)
+    val socialSyncStatus: StateFlow<String?> = _socialSyncStatus.asStateFlow()
 
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val events: SharedFlow<String> = _events.asSharedFlow()
@@ -284,6 +293,7 @@ class OfferWorldViewModel(
             if (!offer.active || offer.expired() || offer.sourceStatus == SourceStatus.DEMO.key) return@filter false
             if (filter.category != null && offer.category != filter.category.key) return@filter false
             if (filter.dealType != null && offer.dealType != filter.dealType.key) return@filter false
+            if (filter.platform != null && offer.sourcePlatform != filter.platform.key) return@filter false
             if (!filter.bankFilter.isNullOrBlank()) {
                 val bf = filter.bankFilter
                 val matchesBank = offer.bankName.contains(bf, true) ||
@@ -324,8 +334,11 @@ class OfferWorldViewModel(
                     offer.titleBn.contains(q, true) ||
                     offer.merchant.contains(q, true) ||
                     offer.sourceName.contains(q, true) ||
+                    offer.sourcePlatformEnum().labelEn.contains(q, true) ||
                     offer.bankName.contains(q, true) ||
                     offer.area.contains(q, true) ||
+                    offer.branches.contains(q, true) ||
+                    offer.promoCode.contains(q, true) ||
                     offer.city.contains(q, true) ||
                     offer.discountLabel.contains(q, true) ||
                     offer.descriptionEn.contains(q, true)
@@ -523,6 +536,12 @@ class OfferWorldViewModel(
         _filterState.value = _filterState.value.copy(dealType = dealType)
     }
 
+    fun selectPlatformFilter(platform: SourcePlatform?) {
+        _filterState.value = _filterState.value.copy(
+            platform = if (_filterState.value.platform == platform) null else platform
+        )
+    }
+
     fun selectBankFilter(bank: String?) {
         _filterState.value = _filterState.value.copy(
             bankFilter = if (_filterState.value.bankFilter == bank) null else bank
@@ -547,10 +566,17 @@ class OfferWorldViewModel(
         )
     }
 
-    fun applyQuickFilter(category: OfferCategory? = null, dealType: DealType? = null) {
+    fun applyQuickFilter(
+        category: OfferCategory? = null,
+        dealType: DealType? = null,
+        platform: SourcePlatform? = null,
+        sort: OfferSort = OfferSort.TRENDING
+    ) {
         _filterState.value = OfferFilterState(
             category = category,
             dealType = dealType,
+            platform = platform,
+            sort = sort,
             city = userPrefs.value.city,
             locationMode = LocationFilterMode.fromKey(userPrefs.value.locationMode)
         )
@@ -815,6 +841,57 @@ class OfferWorldViewModel(
                     )
                 }
                 .onFailure { _events.emit(it.localizedMessage ?: "Feed sync failed") }
+            _busyAction.value = false
+        }
+    }
+
+    fun extractOfferFromUrl(url: String, onResult: (UrlExtractResult) -> Unit) {
+        viewModelScope.launch {
+            _extractingUrl.value = true
+            feedCollector.extractOfferPreviewFromUrl(url)
+                .onSuccess { res ->
+                    onResult(res)
+                }
+                .onFailure { err ->
+                    _events.emit(err.localizedMessage ?: "Invalid HTTPS URL")
+                }
+            _extractingUrl.value = false
+        }
+    }
+
+    fun saveSocialApiConfig(token: String, pageIds: String) {
+        val isBn = userPrefs.value.language == "bn"
+        viewModelScope.launch {
+            prefsRepository.saveSocialApiConfig(token, pageIds)
+            _socialSyncStatus.value = if (token.isBlank() || pageIds.isBlank()) {
+                if (isBn) "মেটা এপিআই সংযুক্ত নয় — ম্যানুয়াল পোস্ট লিঙ্ক ব্যবহার করুন।"
+                else "Meta API not connected — public web feeds & manual post URLs active."
+            } else {
+                if (isBn) "মেটা গ্রাফ এপিআই তথ্য সংরক্ষিত হয়েছে।"
+                else "Meta Graph API credentials saved locally on device."
+            }
+            _events.emit(if (isBn) "সোশ্যাল কনফিগারেশন সংরক্ষিত" else "Social Collector settings saved")
+        }
+    }
+
+    fun syncSocialPages() {
+        val prefs = userPrefs.value
+        val isBn = prefs.language == "bn"
+        viewModelScope.launch {
+            if (networkStatus.value == NetworkStatus.OFFLINE) {
+                val msg = if (isBn) "ইন্টারনেট সংযোগ নেই।" else "No internet connection."
+                _socialSyncStatus.value = msg
+                _events.emit(msg)
+                return@launch
+            }
+            _busyAction.value = true
+            val result = repository.syncAuthorizedSocialPages(
+                collector = feedCollector,
+                accessToken = prefs.metaGraphToken,
+                pageIdsRaw = prefs.socialPageIds
+            )
+            _socialSyncStatus.value = result.statusMessage
+            _events.emit(result.statusMessage)
             _busyAction.value = false
         }
     }

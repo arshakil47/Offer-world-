@@ -6,6 +6,7 @@ import com.example.model.FeedSource
 import com.example.model.Offer
 import com.example.model.OfferCategory
 import com.example.model.OfficialSite
+import com.example.model.SourcePlatform
 import com.example.model.SourceStatus
 import com.example.util.ImageHelper
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,18 @@ data class OfficialSitesScanResult(
     val offers: List<Offer>,
     val siteStatuses: Map<String, String>,
     val successfulSites: Int
+)
+
+data class UrlExtractResult(
+    val draftOffer: Offer,
+    val accessLimited: Boolean,
+    val statusMessage: String
+)
+
+data class MetaGraphScanResult(
+    val offers: List<Offer>,
+    val statusMessage: String,
+    val successfulPages: Int
 )
 
 /**
@@ -138,6 +151,13 @@ class FeedCollectorService(
             if (!ImageHelper.isSafeHttpsUrl(site.offersUrl)) {
                 return Result.failure(IllegalArgumentException("Invalid HTTPS URL"))
             }
+            val detectedPlatform = SourcePlatform.fromUrl(site.offersUrl)
+            // Never scrape or bypass login restrictions on Facebook/Instagram web pages
+            if (detectedPlatform == SourcePlatform.FACEBOOK || detectedPlatform == SourcePlatform.INSTAGRAM) {
+                return Result.failure(
+                    IllegalStateException("Social page — use Meta API token or Admin post URL")
+                )
+            }
             val html = executeWithRetry(site.offersUrl, attempts = 1)
             if (html.isBlank()) {
                 return Result.success(emptyList())
@@ -148,6 +168,211 @@ class FeedCollectorService(
             Result.failure(e)
         }
     }
+
+    /**
+     * Collects promotional posts from authorized Facebook Pages using the official Meta Graph API.
+     * Requires a user/admin-provided read-only Page Access Token and comma-separated Page IDs.
+     * Never hardcodes credentials and never bypasses login or API permissions.
+     */
+    suspend fun fetchFromAuthorizedMetaGraph(
+        accessToken: String,
+        pageIdsRaw: String
+    ): MetaGraphScanResult = withContext(Dispatchers.IO) {
+        val token = accessToken.trim()
+        val pageIds = pageIdsRaw.split(",", "\n", " ")
+            .map { it.trim() }
+            .filter { it.isNotBlank() && it.all { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' } }
+            .distinct()
+            .take(10)
+
+        if (token.isBlank() || pageIds.isEmpty()) {
+            return@withContext MetaGraphScanResult(
+                offers = emptyList(),
+                statusMessage = "Meta Graph API not configured. Add an authorized token and Page IDs in Admin → Social Collector.",
+                successfulPages = 0
+            )
+        }
+
+        val now = System.currentTimeMillis()
+        val collected = mutableListOf<Offer>()
+        var okPages = 0
+        var lastErr = ""
+
+        pageIds.forEach { pageId ->
+            try {
+                val url = "https://graph.facebook.com/v21.0/$pageId/posts" +
+                    "?fields=id,message,full_picture,created_time,permalink_url&limit=10" +
+                    "&access_token=${java.net.URLEncoder.encode(token, "UTF-8")}"
+                val rawJson = executeWithRetry(url, attempts = 1)
+                val dataArr = JSONObject(rawJson).optJSONArray("data") ?: JSONArray()
+                var pageAdded = 0
+                for (i in 0 until dataArr.length()) {
+                    val post = dataArr.optJSONObject(i) ?: continue
+                    val message = post.optString("message").trim()
+                    if (message.length < 15 || !looksLikeRealOffer(message)) continue
+                    val postId = post.optString("id").trim()
+                    val link = post.optString("permalink_url").trim()
+                        .takeIf { ImageHelper.isSafeHttpsUrl(it) }
+                        ?: "https://www.facebook.com/$pageId"
+                    val img = post.optString("full_picture").trim()
+                        .takeIf { ImageHelper.isSafeHttpsUrl(it) }.orEmpty()
+                    val deadline = extractDeadlineMillis(message)
+                    if (deadline > 0L && deadline < now) continue
+                    val startMillis = extractStartDateMillis(message)
+                    val discountPct = extractDiscountPercent(message)
+                    val badge = extractDiscountBadge(message) ?: "FB DEAL"
+                    val cat = inferCategory(message, OfferCategory.RESTAURANT.key)
+                    val dealType = inferDealType(message)
+                    val createdTime = parseDateMillis(post.optString("created_time")) ?: now
+
+                    collected.add(
+                        Offer(
+                            id = deterministicOfferId("fb", "$pageId|$postId"),
+                            titleEn = message.lineSequence().firstOrNull { it.isNotBlank() }?.take(120) ?: message.take(120),
+                            merchant = pageId.replace("_", " ").replace(".", " "),
+                            descriptionEn = message.take(900),
+                            discountLabel = badge,
+                            discountPercent = discountPct,
+                            category = cat.key,
+                            dealType = dealType.key,
+                            bankName = extractBankHint(message),
+                            city = inferCityFromText(message).takeIf { it != "Online / Worldwide" } ?: "Nationwide",
+                            branches = extractBranches(message),
+                            eligibilityEn = extractEligibility(message),
+                            termsEn = "• Collected via authorized Meta Graph API.\n• Verify full terms and stock on the original Facebook post.",
+                            promoCode = extractPromoCode(message),
+                            sourceName = "Facebook • $pageId",
+                            sourceUrl = link.take(500),
+                            sourcePlatform = SourcePlatform.FACEBOOK.key,
+                            sourceStatus = SourceStatus.FEED.key,
+                            approvalStatus = ApprovalStatus.PENDING.key,
+                            bannerKey = defaultBannerForCategory(cat),
+                            imageUrl = img,
+                            startDateMillis = startMillis,
+                            expiresAtMillis = deadline,
+                            featured = discountPct >= 25L,
+                            trending = true,
+                            active = true,
+                            createdBy = "meta_graph_api",
+                            createdAtMillis = createdTime,
+                            updatedAtMillis = now
+                        )
+                    )
+                    pageAdded++
+                }
+                if (pageAdded > 0) okPages++
+            } catch (e: Exception) {
+                lastErr = e.localizedMessage?.take(80) ?: "API error"
+            }
+        }
+
+        val deduped = deduplicateOffers(collected)
+        val status = when {
+            deduped.isNotEmpty() -> "Collected ${deduped.size} promo post(s) from $okPages authorized Facebook Page(s)."
+            lastErr.isNotBlank() -> "Meta Graph API error: $lastErr"
+            else -> "No active promotional posts found on configured Page IDs."
+        }
+        MetaGraphScanResult(deduped, status, okPages)
+    }
+
+    /**
+     * Extracts public OpenGraph metadata from an admin-submitted Facebook post, Instagram post,
+     * or brand website campaign URL. Honestly reports when login walls or anti-bot blocks limit access.
+     */
+    suspend fun extractOfferPreviewFromUrl(rawUrl: String): Result<UrlExtractResult> =
+        withContext(Dispatchers.IO) {
+            val url = rawUrl.trim()
+            if (!ImageHelper.isSafeHttpsUrl(url)) {
+                return@withContext Result.failure(IllegalArgumentException("Please enter a valid https:// URL."))
+            }
+            val now = System.currentTimeMillis()
+            val platform = SourcePlatform.fromUrl(url)
+            val domain = runCatching { URI(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
+            val fallbackMerchant = domain.substringBefore(".").replaceFirstChar { it.uppercase() }.ifBlank { "Brand" }
+
+            try {
+                val html = executeWithRetry(url, attempts = 1)
+                val capped = if (html.length > MAX_HTML_CHARS) html.substring(0, MAX_HTML_CHARS) else html
+                val ogTitle = extractMetaContent(capped, "og:title")?.let { stripHtml(it).trim() }.orEmpty()
+                val ogDesc = extractMetaContent(capped, "og:description")?.let { stripHtml(it).trim() }.orEmpty()
+                val ogImage = extractMetaContent(capped, "og:image")?.let { resolveHttpsUrl(url, it) }.orEmpty()
+                val htmlTitle = Regex("<title[^>]*>(.*?)</title>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+                    .find(capped)?.groupValues?.get(1)?.let { stripHtml(it).trim() }.orEmpty()
+
+                val title = ogTitle.ifBlank { htmlTitle }.take(120)
+                val lowerCombined = "$title $ogDesc".lowercase()
+                val isLoginWall = lowerCombined.contains("log in") &&
+                    (platform == SourcePlatform.FACEBOOK || platform == SourcePlatform.INSTAGRAM) ||
+                    title.equals("Facebook", true) ||
+                    title.equals("Instagram", true) ||
+                    (title.isBlank() && ogDesc.isBlank())
+
+                val fullText = "$title $ogDesc"
+                val discountPct = extractDiscountPercent(fullText)
+                val badge = extractDiscountBadge(fullText) ?: if (platform == SourcePlatform.FACEBOOK) "FB OFFER" else "DEAL"
+                val cat = inferCategory(fullText, OfferCategory.SHOPPING.key)
+                val dealType = inferDealType(fullText)
+                val city = inferCityFromText(fullText).takeIf { it != "Online / Worldwide" } ?: "Nationwide"
+
+                val draft = Offer(
+                    titleEn = if (isLoginWall) "" else title,
+                    merchant = fallbackMerchant,
+                    descriptionEn = if (isLoginWall) "" else ogDesc.take(900),
+                    discountLabel = badge,
+                    discountPercent = discountPct,
+                    category = cat.key,
+                    dealType = dealType.key,
+                    bankName = extractBankHint(fullText),
+                    city = city,
+                    branches = extractBranches(fullText),
+                    eligibilityEn = extractEligibility(fullText),
+                    termsEn = "• Submitted via Admin URL Collector (${platform.labelEn}).\n• Confirm terms, eligibility & expiry on the original link.",
+                    promoCode = extractPromoCode(fullText),
+                    sourceName = "$fallbackMerchant (${platform.labelEn})",
+                    sourceUrl = url.take(500),
+                    sourcePlatform = platform.key,
+                    sourceStatus = SourceStatus.FEED.key,
+                    approvalStatus = ApprovalStatus.APPROVED.key,
+                    bannerKey = defaultBannerForCategory(cat),
+                    imageUrl = ogImage.takeIf { ImageHelper.isSafeHttpsUrl(it) }.orEmpty(),
+                    startDateMillis = extractStartDateMillis(fullText),
+                    expiresAtMillis = extractDeadlineMillis(fullText),
+                    featured = false,
+                    trending = true,
+                    active = true,
+                    createdBy = "admin_url_submit",
+                    createdAtMillis = now,
+                    updatedAtMillis = now
+                )
+                val statusMsg = if (isLoginWall) {
+                    "${platform.labelEn} requires login or hides post metadata. Enter the offer details manually below — it will stay clearly linked to the original post URL."
+                } else {
+                    "Extracted public details from ${platform.labelEn}. Review, set validity/branches, and save."
+                }
+                Result.success(UrlExtractResult(draft, accessLimited = isLoginWall, statusMessage = statusMsg))
+            } catch (e: Exception) {
+                val draft = Offer(
+                    merchant = fallbackMerchant,
+                    discountLabel = if (platform == SourcePlatform.FACEBOOK) "FB OFFER" else "DEAL",
+                    sourceName = "$fallbackMerchant (${platform.labelEn})",
+                    sourceUrl = url.take(500),
+                    sourcePlatform = platform.key,
+                    sourceStatus = SourceStatus.FEED.key,
+                    approvalStatus = ApprovalStatus.APPROVED.key,
+                    bannerKey = "shopping",
+                    createdBy = "admin_url_submit",
+                    createdAtMillis = now,
+                    updatedAtMillis = now
+                )
+                Result.success(
+                    UrlExtractResult(
+                        draftOffer = draft,
+                        accessLimited = true,
+                        statusMessage = "Couldn't read page automatically (${e.localizedMessage?.take(60) ?: "access restricted"}). Fill in offer details manually below."
+                    )
+                )
+            }
+        }
 
     private fun parseHtmlOfferPage(html: String, site: OfficialSite): List<Offer> {
         val now = System.currentTimeMillis()
@@ -226,11 +451,13 @@ class FeedCollectorService(
                         bankName = if (site.sector.key == "BANK") site.name else extractBankHint(text),
                         city = site.city,
                         area = "",
+                        branches = site.branchesSummary.ifBlank { extractBranches(text) },
                         eligibilityEn = eligibility,
                         termsEn = "• Extracted live from ${site.name} official website.\n• Verify complete terms, blackout dates & eligibility directly on ${site.domain}.",
                         promoCode = extractPromoCode(text),
                         sourceName = site.name,
                         sourceUrl = resolvedLink.take(500),
+                        sourcePlatform = site.sourcePlatform.key,
                         sourceStatus = SourceStatus.FEED.key,
                         approvalStatus = ApprovalStatus.APPROVED.key,
                         bannerKey = defaultBannerForCategory(inferredCat),
@@ -271,11 +498,13 @@ class FeedCollectorService(
                             dealType = site.defaultDealType.key,
                             bankName = if (site.sector.key == "BANK") site.name else extractBankHint(combined),
                             city = site.city,
+                            branches = site.branchesSummary.ifBlank { extractBranches(combined) },
                             eligibilityEn = extractEligibility(combined),
                             termsEn = "• Official offer page metadata from ${site.domain}.\n• Tap Go to Official Website to view all active campaigns and deadlines.",
                             promoCode = extractPromoCode(combined),
                             sourceName = site.name,
                             sourceUrl = site.offersUrl,
+                            sourcePlatform = site.sourcePlatform.key,
                             sourceStatus = SourceStatus.FEED.key,
                             approvalStatus = ApprovalStatus.APPROVED.key,
                             bannerKey = defaultBannerForCategory(site.defaultCategory),
@@ -335,11 +564,13 @@ class FeedCollectorService(
                     dealType = site.defaultDealType.key,
                     bankName = if (site.sector.key == "BANK") site.name else extractBankHint("$name $desc"),
                     city = site.city,
+                    branches = site.branchesSummary.ifBlank { extractBranches("$name $desc") },
                     eligibilityEn = extractEligibility("$name $desc"),
                     termsEn = "• Extracted from structured official data on ${site.domain}.\n• Confirm final price and deadline on the official website.",
                     promoCode = extractPromoCode("$name $desc"),
                     sourceName = site.name,
                     sourceUrl = url.take(500),
+                    sourcePlatform = site.sourcePlatform.key,
                     sourceStatus = SourceStatus.FEED.key,
                     approvalStatus = ApprovalStatus.APPROVED.key,
                     bannerKey = defaultBannerForCategory(site.defaultCategory),
@@ -469,6 +700,7 @@ class FeedCollectorService(
                     promoCode = "",
                     sourceName = "CheapShark • $storeName",
                     sourceUrl = safeLink.take(500),
+                    sourcePlatform = SourcePlatform.COUPON_SITE.key,
                     sourceStatus = SourceStatus.FEED.key,
                     bannerKey = "shopping",
                     imageUrl = thumb.takeIf { ImageHelper.isSafeHttpsUrl(it) }.orEmpty(),
@@ -524,6 +756,7 @@ class FeedCollectorService(
                     }.take(1400),
                     sourceName = "GamerPower",
                     sourceUrl = (if (ImageHelper.isSafeHttpsUrl(link)) link else source.url).take(500),
+                    sourcePlatform = SourcePlatform.COUPON_SITE.key,
                     sourceStatus = SourceStatus.FEED.key,
                     bannerKey = "shopping",
                     imageUrl = image.takeIf { ImageHelper.isSafeHttpsUrl(it) }.orEmpty(),
@@ -592,6 +825,7 @@ class FeedCollectorService(
                     promoCode = item.optString("promoCode").take(40),
                     sourceName = source.name.take(80),
                     sourceUrl = safeLink.take(500),
+                    sourcePlatform = SourcePlatform.fromUrl(safeLink).key,
                     sourceStatus = SourceStatus.FEED.key,
                     bannerKey = defaultBannerForCategory(category),
                     imageUrl = item.optString("imageUrl").takeIf { ImageHelper.isSafeHttpsUrl(it) }.orEmpty(),
@@ -685,6 +919,7 @@ class FeedCollectorService(
                                     promoCode = extractPromoCode(combinedText),
                                     sourceName = source.name.take(80),
                                     sourceUrl = safeLink.take(500),
+                                    sourcePlatform = SourcePlatform.fromUrl(safeLink).key,
                                     sourceStatus = SourceStatus.FEED.key,
                                     bannerKey = defaultBannerForCategory(category),
                                     imageUrl = extractedImg.takeIf { ImageHelper.isSafeHttpsUrl(it) }.orEmpty(),
@@ -892,6 +1127,17 @@ class FeedCollectorService(
             "MTB", "Mutual Trust", "UCB", "Visa", "Mastercard", "Chase", "Capital One", "Citi"
         )
         return keywords.firstOrNull { text.contains(it, ignoreCase = true) }.orEmpty()
+    }
+
+    private fun extractBranches(text: String): String {
+        val known = listOf(
+            "Dhanmondi", "Banani", "Gulshan", "Uttara", "Mirpur", "Mohammadpur",
+            "Baily Road", "Bailey Road", "Bashundhara", "Panthapath", "Wari", "Motijheel",
+            "Khilgaon", "Jamuna Future Park", "Agrabad", "GEC", "Zindabazar",
+            "Chattogram", "Sylhet", "Rajshahi", "Khulna", "Cox's Bazar"
+        )
+        val matched = known.filter { text.contains(it, ignoreCase = true) }.distinct()
+        return if (matched.isNotEmpty()) matched.joinToString(", ") else ""
     }
 
     private fun extractPromoCode(text: String): String {
