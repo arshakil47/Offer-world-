@@ -35,6 +35,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BakeryDining
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Checkroom
@@ -42,10 +44,13 @@ import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Kitchen
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Restaurant
@@ -54,7 +59,10 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.Weekend
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Refresh
@@ -102,15 +110,23 @@ import com.example.model.SourceStatus
 import com.example.ui.theme.BrandBlue
 import com.example.ui.theme.BrandBlueDeep
 import com.example.ui.theme.BrandYellow
+import com.example.ui.theme.CatBakery
 import com.example.ui.theme.CatBanking
+import com.example.ui.theme.CatBeauty
+import com.example.ui.theme.CatBooks
 import com.example.ui.theme.CatCashback
 import com.example.ui.theme.CatEntertainment
 import com.example.ui.theme.CatFashion
+import com.example.ui.theme.CatFurniture
 import com.example.ui.theme.CatGrocery
 import com.example.ui.theme.CatHealthcare
+import com.example.ui.theme.CatHomeKitchen
+import com.example.ui.theme.CatLifestyle
 import com.example.ui.theme.CatOnline
+import com.example.ui.theme.CatPharmacy
 import com.example.ui.theme.CatRestaurant
 import com.example.ui.theme.CatShopping
+import com.example.ui.theme.CatSports
 import com.example.ui.theme.CatTelecom
 import com.example.ui.theme.CatTravel
 import com.example.ui.theme.DangerRed
@@ -146,10 +162,18 @@ fun categoryVisual(category: OfferCategory): CategoryVisual = when (category) {
     OfferCategory.ONLINE -> CategoryVisual(Icons.Filled.ShoppingCart, CatOnline)
     OfferCategory.CASHBACK_EMI -> CategoryVisual(Icons.Filled.Payments, CatCashback)
     OfferCategory.TELECOM -> CategoryVisual(Icons.Filled.SignalCellularAlt, CatTelecom)
+    OfferCategory.FURNITURE -> CategoryVisual(Icons.Filled.Weekend, CatFurniture)
+    OfferCategory.BEAUTY -> CategoryVisual(Icons.Filled.AutoAwesome, CatBeauty)
+    OfferCategory.PHARMACY -> CategoryVisual(Icons.Filled.Medication, CatPharmacy)
+    OfferCategory.BOOKS -> CategoryVisual(Icons.Filled.MenuBook, CatBooks)
+    OfferCategory.BAKERY -> CategoryVisual(Icons.Filled.BakeryDining, CatBakery)
+    OfferCategory.LIFESTYLE -> CategoryVisual(Icons.Filled.Style, CatLifestyle)
+    OfferCategory.SPORTS -> CategoryVisual(Icons.Filled.SportsSoccer, CatSports)
+    OfferCategory.HOME_KITCHEN -> CategoryVisual(Icons.Filled.Kitchen, CatHomeKitchen)
 }
 
 fun dealTypeIcon(dealType: DealType): ImageVector = when (dealType) {
-    DealType.B1G1 -> Icons.Filled.CardGiftcard
+    DealType.B1G1, DealType.B1G2, DealType.B1G3, DealType.B1G4 -> Icons.Filled.CardGiftcard
     DealType.BANK_CARD -> Icons.Filled.CreditCard
     DealType.CASHBACK -> Icons.Filled.Payments
     DealType.EMI -> Icons.Filled.Schedule
@@ -159,12 +183,14 @@ fun dealTypeIcon(dealType: DealType): ImageVector = when (dealType) {
 
 fun bannerDrawableFor(bannerKey: String, category: String = ""): Int {
     return when (bannerKey.lowercase()) {
-        "dining", "restaurant" -> R.drawable.img_banner_dining
+        "dining", "restaurant", "bakery" -> R.drawable.img_banner_dining
         "banking", "card", "emi", "telecom" -> R.drawable.img_banner_banking
         "travel", "flight", "entertainment", "park" -> R.drawable.img_banner_travel
-        "shopping", "fashion", "online", "grocery", "healthcare" -> R.drawable.img_banner_shopping
+        "shopping", "fashion", "online", "grocery", "healthcare",
+        "furniture", "beauty", "pharmacy", "books", "lifestyle", "sports", "home_kitchen" ->
+            R.drawable.img_banner_shopping
         else -> when (OfferCategory.fromRaw(category)) {
-            OfferCategory.RESTAURANT -> R.drawable.img_banner_dining
+            OfferCategory.RESTAURANT, OfferCategory.BAKERY -> R.drawable.img_banner_dining
             OfferCategory.BANKING, OfferCategory.CASHBACK_EMI, OfferCategory.TELECOM -> R.drawable.img_banner_banking
             OfferCategory.TRAVEL, OfferCategory.ENTERTAINMENT -> R.drawable.img_banner_travel
             else -> R.drawable.img_banner_shopping

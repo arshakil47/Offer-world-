@@ -15,7 +15,15 @@ enum class OfferCategory(
     ENTERTAINMENT("ENTERTAINMENT", "Parks & Cinema", "পার্ক ও সিনেমা"),
     ONLINE("ONLINE", "E-commerce", "ই-কমার্স"),
     CASHBACK_EMI("CASHBACK_EMI", "Cashback & EMI", "ক্যাশব্যাক ও ইএমআই"),
-    TELECOM("TELECOM", "Telecom & Digital", "টেলিকম ও ডিজিটাল");
+    TELECOM("TELECOM", "Telecom & Digital", "টেলিকম ও ডিজিটাল"),
+    FURNITURE("FURNITURE", "Furniture", "ফার্নিচার"),
+    BEAUTY("BEAUTY", "Beauty & Cosmetics", "বিউটি ও কসমেটিক্স"),
+    PHARMACY("PHARMACY", "Pharmacy", "ফার্মেসি"),
+    BOOKS("BOOKS", "Books", "বই"),
+    BAKERY("BAKERY", "Bakery & Sweets", "বেকারি ও মিষ্টি"),
+    LIFESTYLE("LIFESTYLE", "Lifestyle & Shoes", "লাইফস্টাইল ও জুতা"),
+    SPORTS("SPORTS", "Sports", "স্পোর্টস"),
+    HOME_KITCHEN("HOME_KITCHEN", "Home & Kitchen", "হোম ও কিচেন");
 
     companion object {
         fun fromRaw(raw: String?): OfferCategory =
@@ -29,6 +37,9 @@ enum class DealType(
     val labelBn: String
 ) {
     B1G1("B1G1", "Buy 1 Get 1", "বাই ১ গেট ১"),
+    B1G2("B1G2", "Buy 1 Get 2", "বাই ১ গেট ২"),
+    B1G3("B1G3", "Buy 1 Get 3", "বাই ১ গেট ৩"),
+    B1G4("B1G4", "Buy 1 Get 4", "বাই ১ গেট ৪"),
     BANK_CARD("BANK_CARD", "Bank & Card", "ব্যাংক ও কার্ড"),
     CASHBACK("CASHBACK", "Cashback", "ক্যাশব্যাক"),
     EMI("EMI", "EMI", "ইএমআই"),

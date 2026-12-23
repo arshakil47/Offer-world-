@@ -984,7 +984,11 @@ class FeedCollectorService(
     private fun looksLikeRealOffer(text: String): Boolean {
         val lower = text.lowercase()
         val keywords = listOf(
-            "%", "off", "discount", "b1g1", "bogo", "buy 1 get 1", "buy one get one",
+            "%", "off", "discount",
+            "b1g1", "b1g2", "b1g3", "b1g4", "bogo",
+            "buy 1 get 1", "buy 1 get 2", "buy 1 get 3", "buy 1 get 4",
+            "buy one get one", "buy one get two", "buy one get three", "buy one get four",
+            "বাই ১ গেট ১", "বাই ১ গেট ২", "বাই ১ গেট ৩", "বাই ১ গেট ৪",
             "cashback", "cash back", "emi", "promo", "voucher", "coupon", "save ",
             "complimentary", "flat ", "up to", "upto", "buffet", "staycation",
             "special fare", "flash sale", "mega deal", "free ticket", "free night"
@@ -1060,9 +1064,37 @@ class FeedCollectorService(
     private fun inferCategory(text: String, fallbackKey: String): OfferCategory {
         val lower = text.lowercase()
         return when {
+            lower.contains("pharmacy") || lower.contains("medicine") || lower.contains("lazz") ||
+                lower.contains("arogga") || lower.contains("medeasy") ->
+                OfferCategory.PHARMACY
             lower.contains("hospital") || lower.contains("diagnostic") || lower.contains("health check") ||
                 lower.contains("clinic") || lower.contains("pathology") || lower.contains("medical") ->
                 OfferCategory.HEALTHCARE
+            lower.contains("furniture") || lower.contains("hatil") || lower.contains("otobi") ||
+                lower.contains("brothers furniture") || lower.contains("regal") || lower.contains("navana") ->
+                OfferCategory.FURNITURE
+            lower.contains("beauty") || lower.contains("cosmetic") || lower.contains("skincare") ||
+                lower.contains("makeup") || lower.contains("shajgoj") || lower.contains("banglashoppers") ||
+                lower.contains("beauty booth") || lower.contains("sundora") || lower.contains("ohsogo") ||
+                lower.contains("perfume") ->
+                OfferCategory.BEAUTY
+            lower.contains("rokomari") || lower.contains("book") || lower.contains("pbs") ||
+                lower.contains("boi bichitra") || lower.contains("বই") ->
+                OfferCategory.BOOKS
+            lower.contains("bakery") || lower.contains("cake") || lower.contains("pastry") ||
+                lower.contains("cooper's") || lower.contains("well food") || lower.contains("mr. baker") ||
+                lower.contains("tasty treat") || lower.contains("shumi's") ->
+                OfferCategory.BAKERY
+            lower.contains("lotto") || lower.contains("adidas") || lower.contains("nike") ||
+                lower.contains("puma") || lower.contains("sportswear") || lower.contains("jersey") ->
+                OfferCategory.SPORTS
+            lower.contains("kitchen") || lower.contains("houseware") || lower.contains("blender") ||
+                lower.contains("air fryer") || lower.contains("miyako") || lower.contains("vision") ||
+                lower.contains("rfl") && !lower.contains("best buy") ->
+                OfferCategory.HOME_KITCHEN
+            lower.contains("miniso") || lower.contains("best buy") || lower.contains("bata") ||
+                lower.contains("apex") || lower.contains("shoe") || lower.contains("sneaker") ->
+                OfferCategory.LIFESTYLE
             lower.contains("cinema") || lower.contains("movie") || lower.contains("theme park") ||
                 lower.contains("water park") || lower.contains("concert") || lower.contains("amusement") ||
                 lower.contains("ticket") && (lower.contains("park") || lower.contains("cine")) ->
@@ -1075,14 +1107,19 @@ class FeedCollectorService(
                 OfferCategory.GROCERY
             lower.contains("pizza") || lower.contains("burger") || lower.contains("coffee") ||
                 lower.contains("restaurant") || lower.contains("dining") || lower.contains("food") ||
-                lower.contains("buffet") || lower.contains("starbucks") || lower.contains("kfc") ->
+                lower.contains("buffet") || lower.contains("starbucks") || lower.contains("kfc") ||
+                lower.contains("takeout") || lower.contains("chillox") || lower.contains("bfc") ||
+                lower.contains("kacchi") || lower.contains("sultan's dine") || lower.contains("kabab") ||
+                lower.contains("khana's") || lower.contains("cheez") || lower.contains("nando's") ||
+                lower.contains("sbarro") || lower.contains("manhattan fish") || lower.contains("handi") ||
+                lower.contains("fakruddin") || lower.contains("nirala") || lower.contains("bunka") ||
+                lower.contains("herfy") || lower.contains("secret recipe") ->
                 OfferCategory.RESTAURANT
             lower.contains("flight") || lower.contains("hotel") || lower.contains("resort") ||
                 lower.contains("motel") || lower.contains("airline") || lower.contains("travel") || lower.contains("trip") ->
                 OfferCategory.TRAVEL
-            lower.contains("shirt") || lower.contains("shoe") || lower.contains("sneaker") ||
-                lower.contains("jacket") || lower.contains("jeans") || lower.contains("fashion") ||
-                lower.contains("dress") || lower.contains("aarong") || lower.contains("bata") || lower.contains("apex") ->
+            lower.contains("shirt") || lower.contains("jacket") || lower.contains("jeans") ||
+                lower.contains("fashion") || lower.contains("dress") || lower.contains("aarong") ->
                 OfferCategory.FASHION
             lower.contains("credit card") || lower.contains("bank") || lower.contains("visa") ||
                 lower.contains("mastercard") || lower.contains("amex") ->
@@ -1092,7 +1129,14 @@ class FeedCollectorService(
                 OfferCategory.CASHBACK_EMI
             lower.contains("daraz") || lower.contains("amazon") || lower.contains("walmart") ||
                 lower.contains("tv") || lower.contains("laptop") || lower.contains("walton") ||
-                lower.contains("samsung") || lower.contains("singer") ->
+                lower.contains("samsung") || lower.contains("singer") || lower.contains("star tech") ||
+                lower.contains("ryans") || lower.contains("techland") || lower.contains("gadget & gear") ||
+                lower.contains("computer mania") || lower.contains("computer village") ||
+                lower.contains("pc house") || lower.contains("multiplan") || lower.contains("sumash tech") ||
+                lower.contains("motion view") || lower.contains("dazzle") || lower.contains("apple gadgets") ||
+                lower.contains("rio international") || lower.contains("gadget monkey") ||
+                lower.contains("best electronics") || lower.contains("jamuna electronics") ||
+                lower.contains("sony rangs") || lower.contains("rangs") || lower.contains("transcom") ->
                 OfferCategory.SHOPPING
             else -> OfferCategory.fromRaw(fallbackKey)
         }
@@ -1101,7 +1145,18 @@ class FeedCollectorService(
     private fun inferDealType(text: String): DealType {
         val lower = text.lowercase()
         return when {
-            lower.contains("b1g1") || lower.contains("buy 1 get 1") || lower.contains("bogo") || lower.contains("buy one get one") ->
+            lower.contains("b1g4") || lower.contains("buy 1 get 4") || lower.contains("buy one get four") ||
+                lower.contains("বাই ১ গেট ৪") || Regex("""\b1\s*get\s*4\b""").containsMatchIn(lower) ->
+                DealType.B1G4
+            lower.contains("b1g3") || lower.contains("buy 1 get 3") || lower.contains("buy one get three") ||
+                lower.contains("বাই ১ গেট ৩") || Regex("""\b1\s*get\s*3\b""").containsMatchIn(lower) ->
+                DealType.B1G3
+            lower.contains("b1g2") || lower.contains("buy 1 get 2") || lower.contains("buy one get two") ||
+                lower.contains("বাই ১ গেট ২") || Regex("""\b1\s*get\s*2\b""").containsMatchIn(lower) ->
+                DealType.B1G2
+            lower.contains("b1g1") || lower.contains("buy 1 get 1") || lower.contains("bogo") ||
+                lower.contains("buy one get one") || lower.contains("বাই ১ গেট ১") ||
+                Regex("""\b1\s*get\s*1\b""").containsMatchIn(lower) ->
                 DealType.B1G1
             lower.contains("cashback") || lower.contains("cash back") ->
                 DealType.CASHBACK
@@ -1151,7 +1206,16 @@ class FeedCollectorService(
     }
 
     private fun extractDiscountBadge(text: String): String? {
-        if (text.contains("b1g1", true) || text.contains("buy 1 get 1", true) || text.contains("bogo", true)) {
+        if (text.contains("b1g4", true) || text.contains("buy 1 get 4", true) || text.contains("বাই ১ গেট ৪")) {
+            return "B1G4"
+        }
+        if (text.contains("b1g3", true) || text.contains("buy 1 get 3", true) || text.contains("বাই ১ গেট ৩")) {
+            return "B1G3"
+        }
+        if (text.contains("b1g2", true) || text.contains("buy 1 get 2", true) || text.contains("বাই ১ গেট ২")) {
+            return "B1G2"
+        }
+        if (text.contains("b1g1", true) || text.contains("buy 1 get 1", true) || text.contains("bogo", true) || text.contains("বাই ১ গেট ১")) {
             return "B1G1"
         }
         if (text.contains("free", true) && !text.contains("free shipping", true)) {
@@ -1218,11 +1282,13 @@ class FeedCollectorService(
     }
 
     private fun defaultBannerForCategory(category: OfferCategory): String = when (category) {
-        OfferCategory.RESTAURANT -> "dining"
+        OfferCategory.RESTAURANT, OfferCategory.BAKERY -> "dining"
         OfferCategory.BANKING, OfferCategory.CASHBACK_EMI, OfferCategory.TELECOM -> "banking"
         OfferCategory.TRAVEL, OfferCategory.ENTERTAINMENT -> "travel"
         OfferCategory.SHOPPING, OfferCategory.FASHION, OfferCategory.ONLINE,
-        OfferCategory.GROCERY, OfferCategory.HEALTHCARE -> "shopping"
+        OfferCategory.GROCERY, OfferCategory.HEALTHCARE, OfferCategory.FURNITURE,
+        OfferCategory.BEAUTY, OfferCategory.PHARMACY, OfferCategory.BOOKS,
+        OfferCategory.LIFESTYLE, OfferCategory.SPORTS, OfferCategory.HOME_KITCHEN -> "shopping"
     }
 
     private fun deduplicateOffers(items: List<Offer>): List<Offer> {

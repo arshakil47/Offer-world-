@@ -765,9 +765,33 @@ fun HomeScreen(
                         item {
                             QuickDealTile(
                                 icon = Icons.Filled.CardGiftcard,
-                                label = if (strings.isBn) "বাই ১ গেট ১" else "BOGO",
+                                label = if (strings.isBn) "বাই ১ গেট ১" else "Buy 1 Get 1",
                                 color = CatRestaurant,
                                 onClick = { onQuickFilter(null, DealType.B1G1, null, OfferSort.TRENDING) }
+                            )
+                        }
+                        item {
+                            QuickDealTile(
+                                icon = Icons.Filled.CardGiftcard,
+                                label = if (strings.isBn) "বাই ১ গেট ২" else "Buy 1 Get 2",
+                                color = Color(0xFFD84315),
+                                onClick = { onQuickFilter(null, DealType.B1G2, null, OfferSort.TRENDING) }
+                            )
+                        }
+                        item {
+                            QuickDealTile(
+                                icon = Icons.Filled.CardGiftcard,
+                                label = if (strings.isBn) "বাই ১ গেট ৩" else "Buy 1 Get 3",
+                                color = Color(0xFFC2185B),
+                                onClick = { onQuickFilter(null, DealType.B1G3, null, OfferSort.TRENDING) }
+                            )
+                        }
+                        item {
+                            QuickDealTile(
+                                icon = Icons.Filled.CardGiftcard,
+                                label = if (strings.isBn) "বাই ১ গেট ৪" else "Buy 1 Get 4",
+                                color = Color(0xFF8E24AA),
+                                onClick = { onQuickFilter(null, DealType.B1G4, null, OfferSort.TRENDING) }
                             )
                         }
                         item {

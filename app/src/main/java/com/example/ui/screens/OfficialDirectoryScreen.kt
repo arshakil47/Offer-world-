@@ -25,20 +25,28 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Attractions
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BakeryDining
 import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Hotel
+import androidx.compose.material.icons.filled.Kitchen
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material.icons.filled.Weekend
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -72,15 +80,23 @@ import com.example.model.OfficialSite
 import com.example.model.SourcePlatform
 import com.example.model.SourceSector
 import com.example.ui.components.SourcePlatformChip
+import com.example.ui.theme.CatBakery
 import com.example.ui.theme.CatBanking
+import com.example.ui.theme.CatBeauty
+import com.example.ui.theme.CatBooks
 import com.example.ui.theme.CatCashback
 import com.example.ui.theme.CatEntertainment
 import com.example.ui.theme.CatFashion
+import com.example.ui.theme.CatFurniture
 import com.example.ui.theme.CatGrocery
 import com.example.ui.theme.CatHealthcare
+import com.example.ui.theme.CatHomeKitchen
+import com.example.ui.theme.CatLifestyle
 import com.example.ui.theme.CatOnline
+import com.example.ui.theme.CatPharmacy
 import com.example.ui.theme.CatRestaurant
 import com.example.ui.theme.CatShopping
+import com.example.ui.theme.CatSports
 import com.example.ui.theme.CatTelecom
 import com.example.ui.theme.CatTravel
 import com.example.ui.theme.VerifiedGreen
@@ -100,6 +116,14 @@ fun sectorVisual(sector: SourceSector): Pair<ImageVector, Color> = when (sector)
     SourceSector.TRAVEL -> Icons.Filled.TravelExplore to CatTravel
     SourceSector.ECOMMERCE -> Icons.Filled.ShoppingCart to CatOnline
     SourceSector.TELECOM -> Icons.Filled.SignalCellularAlt to CatTelecom
+    SourceSector.BAKERY -> Icons.Filled.BakeryDining to CatBakery
+    SourceSector.FURNITURE -> Icons.Filled.Weekend to CatFurniture
+    SourceSector.BEAUTY -> Icons.Filled.AutoAwesome to CatBeauty
+    SourceSector.PHARMACY -> Icons.Filled.Medication to CatPharmacy
+    SourceSector.BOOKS -> Icons.Filled.MenuBook to CatBooks
+    SourceSector.LIFESTYLE -> Icons.Filled.Style to CatLifestyle
+    SourceSector.SPORTS -> Icons.Filled.SportsSoccer to CatSports
+    SourceSector.HOME_KITCHEN -> Icons.Filled.Kitchen to CatHomeKitchen
 }
 
 @Composable
